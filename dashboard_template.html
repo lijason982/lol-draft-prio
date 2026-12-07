@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft Prio · LoL Pro</title>
+<style>
+.viz-root {
+  color-scheme: dark;
+  --bg: #0d0f13; --surface-1: #14171d; --surface-2: #1b1f27; --surface-3: #232833; --border: #272c36; --border-strong: #353b48;
+  --text-primary: #eceff4; --text-secondary: #9aa3b2; --text-tertiary: #6b7383;
+  --accent: #338ced; --accent-soft: rgba(51,140,237,.14);
+  --blue-side: #338ced; --red-side: #eb6263; --ref: #5b6372;
+  --good: #0aac23; --bad: #eb6263;
+}
+@media (prefers-color-scheme: light) {
+  :root:where(:not([data-theme="dark"])) .viz-root {
+    color-scheme: light;
+    --bg: #f5f6f8; --surface-1: #ffffff; --surface-2: #f3f4f7; --surface-3: #e9ebf0; --border: #e3e6eb; --border-strong: #d0d4dc;
+    --text-primary: #161a22; --text-secondary: #5b6474; --text-tertiary: #8a92a1;
+    --accent: #257de0; --accent-soft: rgba(37,125,224,.10);
+    --blue-side: #257de0; --red-side: #ec4647; --ref: #a3aab6; --good: #008a17; --bad: #d63a3b;
+  }
+}
+:root[data-theme="dark"] .viz-root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Inter", "SF Pro Text", -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+.viz-root { background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+h1, h2, h3, .display { font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Inter", "SF Pro Display", -apple-system, "Segoe UI", system-ui, sans-serif; }
+h2 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+h3 { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 10px; }
+button { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-secondary); } .faint { color: var(--text-tertiary); }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
+.bar1 { display: flex; align-items: center; gap: 24px; padding: 12px 28px 0; }
+.brand { font: 650 17px/1 "Segoe UI Variable Display", "Inter", system-ui, sans-serif; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+.brand i { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, var(--blue-side) 0 50%, var(--red-side) 50% 100%); display: inline-block; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { background: none; border: 0; padding: 10px 14px 12px; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; font-weight: 550; }
+.tabs button.on { color: var(--text-primary); border-bottom-color: var(--accent); }
+.tabs button:hover { color: var(--text-primary); }
+.meta { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 8px; padding: 10px 28px 12px; }
+.filters .seg button { padding: 5px 9px; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+.seg button { background: none; border: 0; padding: 5px 11px; border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 13px; font-weight: 550; }
+.seg button.on { background: var(--surface-3); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+select, input { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font: inherit; font-size: 13px; height: 32px; }
+select:hover, input:hover { border-color: var(--border-strong); }
+select:focus, input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.flabel { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .06em; margin-left: 6px; }
+.sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+.reset { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; }
+
+main { padding: 20px 28px 60px; max-width: 1680px; margin: 0 auto; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1200px) { .g5 { grid-template-columns: repeat(3, minmax(0,1fr)); } .g4 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 800px) { .g2, .g3, .g5 { grid-template-columns: 1fr; } }
+.stat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat .l { font-size: 12px; color: var(--text-secondary); }
+.stat .v { font: 650 26px/1.15 "Segoe UI Variable Display", "Inter", system-ui, sans-serif; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat .s { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+
+/* champion chip */
+.ch { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.ic { width: 28px; height: 28px; border-radius: 7px; flex: none; background: var(--surface-3); object-fit: cover; display: inline-grid; place-items: center; font-size: 11px; font-weight: 650; color: var(--text-secondary); overflow: hidden; }
+.ic.lg { width: 64px; height: 64px; border-radius: 14px; font-size: 20px; }
+.ic.sm { width: 22px; height: 22px; border-radius: 6px; font-size: 9px; }
+.ch b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { display: inline-block; font-size: 10.5px; font-weight: 650; letter-spacing: .04em; padding: 2px 6px; border-radius: 5px; background: var(--surface-3); color: var(--text-secondary); }
+
+/* table */
+.tablecard { padding: 0; overflow: hidden; }
+.tablescroll { overflow: auto; max-height: calc(100vh - 190px); }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 12px; text-align: right; white-space: nowrap; }
+th:first-child, td:first-child, th.l, td.l { text-align: left; }
+thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-1); color: var(--text-tertiary); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+thead th:hover, thead th.sorted { color: var(--text-primary); }
+tbody td { border-bottom: 1px solid var(--border); }
+tbody tr { cursor: pointer; transition: background .08s; }
+tbody tr:hover { background: var(--surface-2); }
+tbody tr:last-child td { border-bottom: 0; }
+td.rank { color: var(--text-tertiary); width: 36px; text-align: right; padding-right: 0; }
+.pbar { display: inline-flex; align-items: center; gap: 8px; }
+.pbar .t { width: 70px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.pbar .t i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.pbar b { min-width: 34px; font-weight: 650; }
+.wr-hi { color: var(--good); } .wr-lo { color: var(--bad); }
+.spark { vertical-align: middle; }
+.delta { font-size: 12px; font-weight: 600; } .delta.up { color: var(--good); } .delta.down { color: var(--bad); }
+
+/* lists */
+.list { display: flex; flex-direction: column; }
+.li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 8px; cursor: pointer; }
+.li:hover { background: var(--surface-2); }
+.li .rk { color: var(--text-tertiary); font-size: 12px; text-align: right; }
+.li .r { text-align: right; font-size: 13px; }
+.li .r small { display: block; color: var(--text-tertiary); font-size: 11.5px; }
+.rolehead { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+
+/* drawer */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(860px, 96vw); background: var(--bg); border-left: 1px solid var(--border); z-index: 50; transform: translateX(100%); transition: transform .18s ease; overflow: auto; }
+.drawer.on { transform: none; }
+.dh { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 18px 24px 14px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: center; }
+.dh .x { margin-left: auto; background: var(--surface-2); border: 1px solid var(--border); width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 18px; color: var(--text-secondary); }
+.dh .nav { background: var(--surface-2); border: 1px solid var(--border); height: 34px; border-radius: 8px; cursor: pointer; padding: 0 10px; color: var(--text-secondary); }
+.db { padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+@media (max-width: 800px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+.kpis .stat { padding: 10px 12px; } .kpis .stat .v { font-size: 21px; }
+.callout { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; line-height: 1.55; }
+.callout b { font-weight: 650; }
+
+/* charts */
+.vbars { display: flex; align-items: flex-end; gap: 6px; height: 140px; position: relative; border-bottom: 1px solid var(--border-strong); }
+.vbars .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
+.vbars .col:hover .bar { filter: brightness(1.15); }
+.vbars .bar { border-radius: 4px 4px 0 0; min-height: 2px; }
+.vbars .bar.low { opacity: .35; }
+.vbars .val { font-size: 11px; color: var(--text-secondary); text-align: center; margin-bottom: 3px; }
+.vbars .ref { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ref); pointer-events: none; }
+.xl { display: flex; gap: 6px; font-size: 11px; color: var(--text-tertiary); margin-top: 5px; }
+.xl div { flex: 1; text-align: center; }
+.phase { display: flex; gap: 6px; font-size: 10.5px; color: var(--text-tertiary); margin-top: 2px; letter-spacing: .04em; text-transform: uppercase; }
+.rows .r { display: grid; grid-template-columns: 112px 1fr 86px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
+.rows .track { height: 8px; background: var(--surface-3); border-radius: 4px; position: relative; }
+.rows .fill { height: 100%; border-radius: 4px; }
+.rows .mid { position: absolute; left: 50%; top: -4px; bottom: -4px; border-left: 1px dashed var(--ref); }
+.rows .v { text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.mini { font-size: 13px; }
+.mini th { position: static; background: none; cursor: default; padding: 6px 8px; font-size: 11px; }
+.mini td { padding: 6px 8px; }
+.mini tbody tr { cursor: default; }
+.mini tbody tr.click { cursor: pointer; }
+.line svg { display: block; width: 100%; height: auto; overflow: visible; }
+.line .grid line { stroke: var(--border); }
+.line text { fill: var(--text-tertiary); font-size: 10.5px; font-family: inherit; }
+.note { font-size: 12px; color: var(--text-tertiary); margin-top: 8px; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-3); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; font-size: 12px; display: none; z-index: 99; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 280px; }
+.empty { color: var(--text-tertiary); padding: 40px; text-align: center; }
+.foot { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; margin-top: 20px; max-width: 1100px; }
+.teamhead { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.matrix th, .matrix td { padding: 4px 5px; min-width: 40px; font-size: 12px; }
+.matrix td.l { min-width: 150px; position: sticky; left: 0; background: var(--surface-1); z-index: 1; }
+.matrix td.click:hover { outline: 2px solid var(--accent) !important; outline-offset: -2px; }
+/* scrollbars: thin, recessive, only visible on hover-able areas */
+html { scrollbar-color: #353b48 #0d0f13; }
+@media (prefers-color-scheme: light) { html { scrollbar-color: #c9ced7 #f5f6f8; } }
+.viz-root * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-tertiary) 45%, transparent) transparent; }
+.viz-root *:hover { scrollbar-color: color-mix(in srgb, var(--text-tertiary) 80%, transparent) transparent; }
+.scrollbox { max-height: 520px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; margin-right: -10px; padding-right: 4px; border-top: 1px solid var(--border); }
+.scrollbox thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-1); box-shadow: inset 0 -1px 0 var(--border); }
+.scrollbox tbody tr:last-child td { border-bottom: 0; }
+.mini tbody td { border-bottom-color: color-mix(in srgb, var(--border) 70%, transparent); }
+.datebox { display: inline-flex; gap: 6px; align-items: center; }
+.datebox[hidden] { display: none; }
+
+/* drafter */
+.dboard { display: grid; grid-template-columns: 340px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1300px) { .dboard { grid-template-columns: 290px minmax(0, 1fr) 290px; } }
+@media (max-width: 1100px) { .dboard { grid-template-columns: 1fr; } }
+/* broadcast-style team columns */
+.viz-root .dteam { padding: 0; overflow: hidden; --sc: var(--blue-side); }
+.viz-root .dteam.red { --sc: var(--red-side); }
+.dteamhd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 16px 18px; color: #fff;
+  background: linear-gradient(90deg, var(--sc) 0%, color-mix(in srgb, var(--sc) 55%, #000) 100%); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.dteam.red .dteamhd { flex-direction: row-reverse; background: linear-gradient(270deg, var(--sc) 0%, color-mix(in srgb, var(--sc) 55%, #000) 100%); }
+.dteamhd span { font: 800 24px/1 var(--serif, "Segoe UI Variable Display", system-ui, sans-serif); text-transform: uppercase; letter-spacing: .1em; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.dteamhd small { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbody { padding: 12px; }
+.viz-root .dboard .dteam .dslot.pk { position: relative; height: 88px; min-height: 88px; padding: 0 16px 12px; overflow: hidden; border: 0; border-radius: 0;
+  border-left: 5px solid var(--sc); background: var(--surface-2); align-items: flex-end; box-shadow: none; animation: none; }
+.viz-root .dboard .dteam.red .dslot.pk { border-left: 0; border-right: 5px solid var(--sc); justify-content: flex-end; text-align: right; }
+.pk .spl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: 0; }
+.pk.filled::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,0) 100%); }
+.dteam.red .pk.filled::after { background: linear-gradient(270deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,0) 100%); }
+.pk .pkno { position: absolute; top: 8px; z-index: 2; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.75); }
+.dteam.blue .pk .pkno { left: 16px; } .dteam.red .pk .pkno { right: 16px; }
+.pk .pkname { position: relative; z-index: 2; font: 800 19px/1 var(--serif, "Segoe UI Variable Display", system-ui, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk .pkname.pkwait { font-size: 14px; color: var(--text-secondary); text-shadow: none; }
+.viz-root .dboard .dteam .dslot.pk.filled:hover { filter: brightness(1.15); border-color: var(--sc); }
+.viz-root .dboard .dteam .dslot.pk.filled:hover .pkname::after { content: " ✕"; font-size: 13px; color: var(--bad); }
+.viz-root .dboard .dteam .dslot.pk.next { background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 35%, transparent), color-mix(in srgb, var(--sc) 6%, transparent)); animation: sidepulse 1.6s ease-in-out infinite; }
+.viz-root .dboard .dteam.red .dslot.pk.next { background: linear-gradient(270deg, color-mix(in srgb, var(--sc) 35%, transparent), color-mix(in srgb, var(--sc) 6%, transparent)); }
+@keyframes sidepulse { 50% { box-shadow: inset 0 0 24px color-mix(in srgb, var(--sc) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .viz-root .dboard .dteam .dslot.pk.next { animation: none; } }
+.viz-root .dbans { gap: 5px; }
+.viz-root .dbans .dslot { min-height: 0; aspect-ratio: 1; padding: 0; position: relative; overflow: hidden; }
+.viz-root .dbans .dslot.filled .ic { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.dbans .dslot.filled::after { content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: 2px; background: var(--red-side); transform: rotate(-45deg); opacity: .85; }
+.dteam { padding: 14px; }
+.dteam h3 { display: flex; align-items: center; gap: 8px; }
+.dteam h3 i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dbans { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+.dslot { border: 1px dashed var(--border-strong); border-radius: 8px; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 8px; font-size: 13px; color: var(--text-tertiary); }
+.dbans .dslot { min-height: 40px; padding: 4px; justify-content: center; font-size: 10.5px; }
+.dslot.filled { border-style: solid; border-color: var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer; }
+.dslot.filled:hover { border-color: var(--bad); }
+.dbans .dslot.filled img, .dbans .dslot.filled .ic { filter: grayscale(.85); opacity: .8; }
+.dslot.next { border: 2px solid var(--accent); background: var(--accent-soft); color: var(--text-primary); }
+.dslot .lbl { font-size: 11px; font-weight: 650; color: var(--text-tertiary); width: 22px; }
+.dpicks { display: flex; flex-direction: column; gap: 6px; }
+.sugg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 800px) { .sugg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sg { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 10px; text-align: center; cursor: pointer; transition: border-color .1s, transform .1s; }
+.sg:hover { border-color: var(--accent); transform: translateY(-1px); }
+.sg .ic { margin: 0 auto 8px; }
+.sg b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg .big { font: 650 20px/1.2 "Segoe UI Variable Display", "Inter", system-ui, sans-serif; margin-top: 4px; }
+.sg small { display: block; color: var(--text-tertiary); font-size: 11.5px; margin-top: 2px; }
+.drolebar { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--border); }
+.drolebar button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 12px; color: var(--text-secondary); cursor: pointer; font-size: 13px; font-weight: 600; }
+.drolebar button:hover { color: var(--text-primary); }
+.drolebar button.on { color: var(--text-primary); border-bottom-color: var(--accent); }
+
+.cgrid .cn { display: block; font-size: 10px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; text-align: center; }
+.cgrid button:hover .cn { color: var(--text-primary); }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px 6px; max-height: 330px; overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.cgrid button { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 8px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.cgrid button .ic { width: 48px; height: 48px; border-radius: 8px; }
+.cgrid button:hover .ic { outline: 2px solid var(--accent); }
+.cgrid button:disabled { opacity: .18; cursor: default; }
+.cgrid button:disabled:hover .ic { outline: 0; }
+.upc td { vertical-align: middle; }
+.upc .opts { display: flex; gap: 14px; flex-wrap: wrap; }
+.upc .opts span.o { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.btn { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; height: 32px; padding: 0 12px; cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.btn:disabled { opacity: .4; cursor: default; }
+/* player pools */
+.poolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px 16px; }
+.poolbar .flabel { margin-left: 10px; }
+.sg small.poolln { margin-top: 6px; font-weight: 600; }
+.roster .rp { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+.roster .rp b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roster .rc { grid-column: 1 / -1; display: flex; gap: 8px; }
+.roster .rc span { display: inline-flex; align-items: center; gap: 3px; }
+.roster .rc small { color: var(--text-tertiary); font-size: 11px; }
+.roster .rc .gone { opacity: .3; }
+/* counter-pick hover card */
+#ctip { position: fixed; pointer-events: none; display: none; z-index: 99; width: 500px; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0,0,0,.4); font-size: 12.5px; }
+#ctip .hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+#ctip .hd b { font-size: 14px; }
+#ctip table { width: 100%; }
+#ctip th { font-size: 10.5px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+#ctip td { padding: 5px 6px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+#ctip tr:last-child td { border-bottom: 0; }
+.ctrrows { display: flex; flex-direction: column; gap: 12px; }
+.ctrrow { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.ctrrow .lab { font-size: 12px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+.ctrrow .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cchip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px 5px 5px; cursor: help; }
+.cchip:hover { border-color: var(--accent); }
+.cchip b { font-size: 13px; font-weight: 600; }
+.cchip small { display: block; font-size: 11px; color: var(--text-tertiary); }
+code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
+
+/* top bar */
+
+/* controls: square, gold-trimmed */
+
+/* panels */
+
+/* champion portraits: square with gold frame, like champ select */
+
+/* drafter: champ-select look */
+
+/* ===== champion-select center panel ===== */
+.csel { position: relative; overflow: hidden; padding: 18px 22px 20px; }
+.csel > * { position: relative; z-index: 1; }
+.cshead { text-align: center; margin-bottom: 14px; }
+.csphase { font: 800 30px/1.05 var(--serif, "Segoe UI Variable Display", system-ui, sans-serif); text-transform: uppercase; letter-spacing: .04em; color: var(--text-primary); }
+.cstimer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin: 4px auto 2px; max-width: 620px; }
+.cstimer b { font: 800 44px/1 var(--serif, "Segoe UI Variable Display", system-ui, sans-serif); font-variant-numeric: tabular-nums; min-width: 64px; }
+.cstimer b.low { color: var(--bad); }
+.csbar { height: 5px; background: color-mix(in srgb, var(--text-tertiary) 25%, transparent); display: flex; justify-content: flex-end; }
+.csbar i { display: block; height: 100%; background: linear-gradient(90deg, #005a82, var(--accent)); box-shadow: 0 0 8px var(--accent); transition: width .25s linear; }
+.isban .csbar i { background: linear-gradient(90deg, #6b1020, var(--bad)); box-shadow: 0 0 8px var(--bad); }
+.csline { height: 1px; background: var(--border-strong); }
+.cssub { font-size: 12.5px; color: var(--text-tertiary); }
+.cssub b { color: var(--text-secondary); font-weight: 650; }
+.csrecl { margin: 0 0 6px; }
+.csel .sugg { gap: 8px; }
+.csel .sg { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; row-gap: 1px; text-align: left; padding: 8px; align-items: center; align-content: center; }
+.csel .sg .ic { width: 44px; height: 44px; margin: 0; grid-row: 1 / span 5; align-self: center; }
+.csel .sg b { font-size: 13px; }
+.csel .sg .big { font-size: 17px; margin: 0; line-height: 1.1; }
+.csel .sg small { margin: 0; font-size: 11px; }
+.csel .sg small.poolln { margin: 0; }
+.csel .sg.sel, .csel .sg.sel:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.cstools { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; border-bottom: 1px solid var(--border-strong); padding-bottom: 8px; }
+.cstools .drolebar { margin: 0; border: 0; gap: 2px; }
+.cstools .drolebar button { padding: 6px 9px; border-bottom: 0; margin: 0; }
+.cstools .drolebar button.on { color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--accent); }
+.cstools input { margin-left: auto; width: min(320px, 50%); }
+.csel .cgrid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; max-height: 470px; padding: 4px 6px 4px 2px; }
+.csel .cgrid button .ic { width: 76px; height: 76px; }
+.csel .cgrid .cn { font-size: 12.5px; margin-top: 5px; color: var(--text-secondary); max-width: 92px; }
+.csel .cgrid button.sel .ic { outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+.csel .cgrid button.sel .cn { color: var(--text-primary); }
+.csfoot { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; border-top: 1px solid var(--border-strong); }
+.lockin { min-width: 260px; height: 50px; margin-top: -1px; border: 0; cursor: pointer; font: 800 16px/1 var(--serif, "Segoe UI Variable Display", system-ui, sans-serif); text-transform: uppercase; letter-spacing: .14em;
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); background: linear-gradient(180deg, #0c4a55, #082a36); color: #cdfafa; padding: 0 34px; transition: filter .1s; }
+.lockin span { color: var(--text-primary); }
+.lockin:hover:not(:disabled) { filter: brightness(1.25); }
+.lockin:disabled { background: linear-gradient(180deg, #1e2328, #14181c); color: #5b5a56; cursor: default; }
+.lockin:disabled span { display: none; }
+.isban .lockin:not(:disabled) { background: linear-gradient(180deg, #5c1422, #2c0910); color: #ffd6dc; }
+/* next slot preview (selected champion before lock-in) */
+.pk.next .spl { opacity: .4; }
+.pk.next .pkname { opacity: .9; }
+.pkcirc { position: relative; z-index: 2; width: 58px; height: 58px; border-radius: 50%; flex: none; border: 2px solid var(--gold, var(--accent)); background: #010a13; overflow: hidden;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold, var(--accent)) 45%, transparent); display: grid; place-items: center; margin-top: 10px; }
+.viz-root .pkcirc .ic { width: 100%; height: 100%; border-radius: 50%; box-shadow: none; }
+.pkwho { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 4px; margin-top: 10px; min-width: 0; }
+.pkwho .pkwait { font-size: 13px; font-weight: 650; letter-spacing: .06em; color: var(--gold, var(--accent)); }
+.viz-root .dbans .dslot.next.has .ic { width: 100%; height: 100%; opacity: .6; border-radius: 0; }
+
+/* ===== drafter: fit everything on one screen ===== */
+body.drafting main { max-width: none; padding: 10px 16px 0; }
+body.drafting .foot { display: none; }
+body.drafting #v-drafter { height: calc(100vh - var(--toph, 140px) - 12px); min-height: 560px; display: flex; flex-direction: column; gap: 10px; }
+.dtool { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
+.dtool .poolbar { display: contents; }
+.dtool .btn { height: 32px; }
+.dhelp { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--border-strong); color: var(--text-secondary); font-weight: 700; cursor: help; font-size: 13px; }
+body.drafting .dboard { flex: 1; min-height: 0; align-items: stretch; }
+body.drafting .dboard > .card { height: 100%; min-height: 0; }
+body.drafting .dteam { display: flex; flex-direction: column; }
+body.drafting .dteamhd { padding: 12px 16px; flex: none; }
+body.drafting .dteamhd span { font-size: 21px; }
+body.drafting .dbody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; overflow: auto; }
+body.drafting .dbans { margin-bottom: 10px; flex: none; }
+body.drafting .dpicks { flex: 1; min-height: 0; }
+body.drafting .dpicks .dslot.pk { flex: 1 1 0; height: auto !important; min-height: 48px !important; }
+body.drafting .csel { display: flex; flex-direction: column; padding: 12px 18px 0; }
+body.drafting .cshead { margin-bottom: 8px; flex: none; }
+body.drafting .csphase { font-size: 25px; }
+body.drafting .cstimer b { font-size: 34px; }
+body.drafting .csrecl, body.drafting .csel .sugg { flex: none; }
+body.drafting .cstools { margin: 10px 0 8px; flex: none; }
+body.drafting .csel .cgrid { flex: 1; min-height: 0; max-height: none; align-content: start; }
+body.drafting .csfoot { flex: none; margin-top: 8px; }
+@media (max-width: 1100px) { body.drafting #v-drafter { height: auto; } body.drafting .dboard > .card { height: auto; } body.drafting .csel .cgrid { max-height: 470px; } }
+body.drafting .csel .sg { position: relative; padding: 6px 8px; row-gap: 0; }
+body.drafting .csel .sg .ic { width: 40px; height: 40px; grid-row: 1 / span 3; }
+body.drafting .csel .sg b { padding-right: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.drafting .csel .sg .big { font-size: 15px; }
+body.drafting .csel .sg small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
+body.drafting .csel .sg small:has(.pill) { position: absolute; top: 5px; right: 5px; }
+body.drafting .csphase { font-size: 30px; }
+body.drafting .cstimer b { font-size: 30px; }
+body.drafting .cstools { margin: 8px 0 6px; padding-bottom: 4px; }
+body.drafting .cstools .drolebar button { padding: 4px 8px; }
+body.drafting .csfoot .lockin { height: 44px; }
+
+/* lane filter: segmented pill bar */
+.viz-root .csel .cstools { border-bottom: 0; padding-bottom: 0; }
+.viz-root .csel .cstools .drolebar { display: inline-flex; gap: 2px; padding: 4px; margin: 0; border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent); border-radius: 12px; background: color-mix(in srgb, #000 55%, var(--surface-2)); }
+.viz-root .csel .cstools .drolebar button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; margin: 0; border: 0; border-radius: 8px; background: none; box-shadow: none;
+  color: var(--text-secondary); font: 550 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
+.viz-root .csel .cstools .drolebar button svg { color: currentColor; filter: none; opacity: .9; }
+.viz-root .csel .cstools .drolebar button:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.viz-root .csel .cstools .drolebar button.on { color: var(--text-primary); font-weight: 700; background: color-mix(in srgb, var(--text-primary) 15%, transparent); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+body.drafting .viz-root .csel .cstools .drolebar button, .viz-root body.drafting .csel .cstools .drolebar button { padding: 6px 12px; }
+.cstools input { width: min(280px, 40%); }
+
+.rglyph { width: 20px; height: 20px; filter: grayscale(1) brightness(1.35) contrast(1.1); opacity: .8; }
+.viz-root .csel .cstools .drolebar button:hover .rglyph, .viz-root .csel .cstools .drolebar button.on .rglyph { opacity: 1; filter: grayscale(1) brightness(1.6) contrast(1.1); }
+
+.nonetile { color: var(--text-tertiary) !important; background: #010a13 !important; display: grid !important; place-items: center; }
+.nonetile svg, .nonemark svg { display: block; }
+.csel .cgrid button:hover .nonetile, .csel .cgrid button.sel .nonetile { color: var(--text-primary) !important; }
+.nonemark { color: var(--text-secondary); display: grid; place-items: center; width: 100%; height: 100%; }
+body.drafting #role { display: none; }  /* the drafter has its own lane tabs */
+body.drafting .csel .sg small.poolln, .csel .sg small.poolln { grid-column: 1 / -1; margin-top: 4px; padding-top: 3px; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); font-weight: 600; }
+body.drafting .csel .sg .ic { grid-row: 1 / span 2; }
+body.drafting .csel .sg > small:not(.poolln) { grid-column: 1 / -1; margin-top: 3px; }
+
+/* op.gg paste box (local scout server) */
+#scoutpop { position: fixed; z-index: 60; width: 540px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
+#scoutpop[hidden] { display: none; }
+#scoutpop .sph { display: flex; align-items: center; justify-content: space-between; }
+#scoutpop .x { background: none; border: 0; color: var(--text-secondary); font-size: 20px; cursor: pointer; }
+#scoutpop input#sclink { width: 100%; }
+#scoutpop .sprow { display: flex; gap: 8px; }
+#scoutpop .sprow input { flex: 1; min-width: 0; }
+#scoutpop .sprow select { width: 200px; }
+#scoutpop .spbar { height: 5px; background: color-mix(in srgb, var(--text-tertiary) 25%, transparent); }
+#scoutpop .spbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #005a82, var(--accent)); transition: width .4s; }
+#scoutpop #scmsg { font-size: 12px; line-height: 1.45; }
+
+/* runes */
+.runegrid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, .9fr); gap: 24px; }
+@media (max-width: 1100px) { .runegrid { grid-template-columns: 1fr; } }
+.rn { width: 22px; height: 22px; flex: none; border-radius: 50%; background: #0b0d12; vertical-align: middle; }
+.rn.big { width: 28px; height: 28px; }
+.rn.sp { border-radius: 5px; }
+.rn.txt { display: inline-grid; place-items: center; font-size: 9px; color: var(--text-secondary); }
+.rpage { display: inline-flex; align-items: center; gap: 4px; }
+.rpage small { margin-left: 8px; font-size: 11px; white-space: nowrap; }
+.rsep { width: 1px; height: 18px; background: var(--border-strong); margin: 0 4px; }
+
+/* series setup */
+.dsetup { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 8px 0 16px; }
+.dsform { width: min(860px, 100%); padding: 24px 26px; margin-top: auto; flex: none; }
+.dsetup .dscreate { margin-bottom: auto; }
+.dsgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 26px; }
+.dsf { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.dsf > span { font-weight: 650; font-size: 15px; color: var(--text-primary); }
+.dsf input { height: 46px; font-size: 15px; padding: 0 14px; }
+.dsseg { display: flex; padding: 3px; }
+.dsseg button { flex: 1; padding: 10px 0; font-size: 15px; }
+.dsdrop { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); font-size: 15px; cursor: pointer; }
+.dsdrop:hover, .dsdrop.on { color: var(--text-primary); border-color: var(--border-strong); }
+.dsdrop.on svg { transform: rotate(180deg); }
+.dspanel { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.dsptools { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.dsptools input { width: 220px; }
+.dsptools .faint { flex: 1; font-size: 12px; }
+.dsgridc { max-height: 210px; }
+.dsgridc button.off .ic { filter: grayscale(1) brightness(.45); outline: 2px solid #e84057; }
+.dsgridc button.off .cn { color: #e84057; text-decoration: line-through; }
+.dsnote { margin-top: 16px; line-height: 1.55; }
+.dscreate { width: min(860px, 100%); flex: none; }
+.dseries { font-size: 13px; font-weight: 650; color: var(--text-primary); padding: 0 4px; }
+.dlocked { color: var(--text-secondary); border-bottom: 1px dotted currentColor; cursor: help; }
+.dsdone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.dsdone .muted { max-width: 440px; }
+.cgrid button.locked .ic { filter: grayscale(1); }
+.dteamhd span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .dsgrid { grid-template-columns: 1fr; } }
+.dgtabs button.future { opacity: .45; }
+.dgtabs button.fin:not(.on) { color: var(--text-primary); }
+body.drafting .cshead, .cshead { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 14px; row-gap: 2px; }
+.sban { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 22px; margin: 0 0 10px; flex: none; }
+.sban .flabel { margin: 0; }
+.sbg { display: flex; align-items: center; gap: 7px; }
+.sbg .rglyph { width: 18px; height: 18px; opacity: .8; }
+.sbi { display: grid; grid-template-rows: repeat(2, 26px); grid-auto-flow: column; grid-auto-columns: 26px; gap: 3px; }
+.sbi .ic.sm { width: 26px; height: 26px; border-radius: 5px; filter: grayscale(.85) brightness(.8); }
+.sbi span:hover .ic.sm { filter: none; }
+.csfilt { text-align: center; margin: -4px 0 8px; flex: none; }
+.sban + .csfilt { margin-top: -2px; }
+#minbox[hidden] { display: none !important; }
+.combo { position: relative; width: 240px; }
+.combo:first-of-type { margin-left: 16px; }
+.cbin { width: 100%; padding-left: 32px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px center; }
+.cblist { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 340px; overflow: auto; overscroll-behavior: contain; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 4px; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+.cbit { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.cbit small { margin-left: auto; color: var(--text-tertiary); font-size: 11.5px; }
+.cbit.act, .cbit:hover { background: var(--surface-3); }
+.tlogo { width: 28px; height: 28px; object-fit: contain; flex: none; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--text-secondary); }
+.tlogo.sm { width: 22px; height: 22px; }
+.tlogo.lg { width: 72px; height: 72px; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--tc) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--tc) 45%, var(--border)); }
+.tlogo.txt.lg { font-size: 20px; }
+.tmhead { gap: 16px; align-items: center; }
+.tmname h2 { margin: 0 0 4px; }
+.tmfind { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tmfind .combo { width: 280px; margin-left: 0 !important; }
+.tmfind .faint { font-size: 11.5px; }
+.tlogo.spr { background-repeat: no-repeat; background-origin: content-box; background-clip: content-box; }
+#rolepop { position: fixed; z-index: 60; width: 520px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
+.rphead { display: flex; align-items: center; justify-content: space-between; }
+.rphead .x { background: none; border: 0; color: var(--text-secondary); font-size: 20px; cursor: pointer; }
+.rprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
+.rpname { display: flex; flex-direction: column; min-width: 0; }
+.rpname small { color: var(--text-tertiary); font-size: 11px; }
+.rpbtns { display: flex; gap: 4px; flex: none; }
+.rpbtns button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 54px; padding: 5px 0 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; color: var(--text-tertiary); font-size: 10.5px; cursor: pointer; }
+.rpbtns button .rglyph { width: 18px; height: 18px; opacity: .45; }
+.rpbtns button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text-primary); }
+.rpbtns button.on .rglyph { opacity: 1; }
+.rpfoot { display: flex; justify-content: flex-end; }
+.rolebtn.set { color: var(--text-primary); border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div class="top">
+    <div class="bar1">
+      <div class="brand"><i></i>Draft Prio</div>
+      <div class="tabs" id="tabs">
+        <button data-v="overview">Overview</button><button data-v="champs" class="on">Champions</button><button data-v="matchups">Matchups &amp; Items</button><button data-v="drafter">Drafter</button><button data-v="teams">Teams</button>
+      </div>
+      <input id="q" placeholder="Search champions…" title="Filter the Champions table by name" style="width:170px">
+      <span style="margin-left:auto"></span>
+      <button class="reset" id="reset" title="Reset all filters">↺ Reset</button>
+      <div class="meta" id="meta" style="margin-left:8px"></div>
+    </div>
+    <div class="filters">
+      <div class="seg" id="scope"><button data-v="D" class="on">Domestic</button><button data-v="I">International</button><button data-v="A">All</button></div>
+      <div class="seg" id="stage"><button data-v="A" class="on">Any stage</button><button data-v="R">Regular</button><button data-v="P">Playoffs</button></div>
+      <div class="seg" id="role"><button data-v="" class="on">All roles</button><button data-v="TOP">Top</button><button data-v="JNG">Jungle</button><button data-v="MID">Mid</button><button data-v="BOT">Bot</button><button data-v="SUP">Support</button></div>
+      <span class="sep"></span>
+      <select id="league" title="League" style="width:120px"></select>
+      <select id="tour" title="Tournament" style="width:160px"></select>
+      <select id="patch" title="Patch" style="width:115px"></select>
+      <select id="dates" title="Date range" style="width:140px"></select>
+      <span class="datebox" id="datebox" hidden><input type="date" id="from" title="From date" style="width:132px"><span class="faint">–</span><input type="date" id="to" title="To date" style="width:132px"></span>
+      <span id="minbox" style="display:inline-flex;align-items:center;gap:8px" data-tip="Only list champions picked or banned in at least this many games (in the current filters). Applies to the Overview and Champions tabs."><span class="flabel" style="margin:0">Min games</span><input type="number" id="minp" value="5" min="0" style="width:58px"></span>
+    </div>
+  </div>
+
+  <main>
+    <section id="v-overview" hidden></section>
+    <section id="v-champs"></section>
+    <section id="v-matchups" hidden></section>
+    <section id="v-drafter" hidden></section>
+    <section id="v-teams" hidden></section>
+    <div class="foot">
+      <b>Prio score</b>: each game, a champion earns the weight of its earliest draft action, (21 − action #) / 20. First ban = 1.00, B1 pick (action 7) = 0.70, R5 pick = 0.05, not drafted = 0. Score = average over filtered games × 100.
+      <b>Presence</b> = picked or banned. <b>Blind</b> = locked in before the enemy laner was revealed; <b>counter</b> = after.
+      <b>Best window</b> uses win rate shrunk toward 50% (+5 phantom games) and needs ≥3 games.
+      Roles come from GRID's player directory; the rest are inferred from the champion's usual role.
+      Fearless draft lowers presence for champions locked out later in a series. Icons: Riot Data Dragon.
+    </div>
+  </main>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer"></aside>
+  <div id="tip"></div>
+  <div id="ctip"></div>
+</div>
+
+<script>
+let GAMES = /*__DATA__*/[];
+let ITEM_TABLE = /*__ITEMS__*/[];
+let TEAMS = /*__TEAMS__*/{};   // {name: {short, color, logo, url}} from fetch_teams.py
+const teamLogo = (name, cls = "") => { const r = TEAMS[name];
+  if (SITE && r?.sp) { const [x, y, c, rw] = r.sp;   // sprite sheet cell
+    return `<span class="tlogo spr ${cls}" style="background-image:url(img/teams.webp);background-size:${c * 100}% ${rw * 100}%;background-position:${c > 1 ? 100 * x / (c - 1) : 0}% ${rw > 1 ? 100 * y / (rw - 1) : 0}%"></span>`; }
+  const src = !SITE && r?.logo ? r.url : "";
+  return src ? `<img class="tlogo ${cls}" alt="" loading="lazy" src="${esc(src)}">` : `<span class="tlogo txt ${cls}">${esc((r?.short || name || "?").slice(0, 3))}</span>`; };
+let RUNE_TABLE = /*__RUNES__*/[];   // [runes "Keystone,...", spells "A,B"] from Leaguepedia; picks point here via p[13]
+let FLEX_EXTRA = /*__FLEX__*/{};   // flex_roles.json: extra lanes per champion (e.g. from solo queue)
+let SCOUT_BASE = /*__SCOUT__*/null;   // data/scout.json (scout.py): solo-queue pools per scouted team
+let SCOUT = SCOUT_BASE;
+// Website build (build_site.py): data and icon sprites are files next to the page instead of inline/CDN.
+const SITE = /*__SITE__*/false;
+// Served by scout_server.py: the Drafter gets a paste box that scouts op.gg links through the local server.
+const LOCAL_SCOUT = /*__LOCALSCOUT__*/false;
+const SLOTS = ["B1","B2","B3","R1","R2","R3","B4","B5","R4","R5"];
+const ROLES = ["TOP","JNG","MID","BOT","SUP"];
+const ROLE_NAME = { TOP: "Top", JNG: "Jungle", MID: "Mid", BOT: "Bot", SUP: "Support", "?": "Unknown" };
+const WINDOWS = [["B1",["B1"]],["B2–B3",["B2","B3"]],["R1–R2",["R1","R2"]],["R3",["R3"]],["B4–B5",["B4","B5"]],["R4",["R4"]],["R5",["R5"]]];
+const DEFAULTS = { view: "champs", scope: "D", stage: "A", role: "", league: "", tour: "", patch: "", from: "", to: "", minp: 5, q: "", sort: "prioScore", dir: -1, champ: "", team: "", mchamp: "", opp: "", mrole: "", dates: "" };
+const S = { ...DEFAULTS };
+const $ = id => document.getElementById(id);
+const pct = (a, b) => b ? 100 * a / b : null;
+const fmt = (v, d = 1) => v == null || isNaN(v) ? "–" : v.toFixed(d);
+const shrunk = (w, n) => (w + 2.5) / (n + 5);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const patchCmp = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+const slotKey = (sd, no) => (sd ? "R" : "B") + no;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const fmtDate = (s, year = true) => { if (!s) return "–"; const [y, m, d] = s.split("-").map(Number); return `${MON[m - 1]} ${d}${year ? `, ${y}` : ""}`; };
+const fmtRange = (a, b) => !a ? "–" : a === b ? fmtDate(a) : a.slice(0, 4) === b.slice(0, 4) ? `${fmtDate(a, false)} – ${fmtDate(b)}` : `${fmtDate(a)} – ${fmtDate(b)}`;
+const addDays = (s, n) => { const t = new Date(s + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const wrClass = (w, n) => n >= 5 ? (w / n >= .55 ? "wr-hi" : w / n <= .45 ? "wr-lo" : "") : "";
+
+// ---------- champion icons (Riot Data Dragon) ----------
+let ICON = { v: null, ids: {}, sp: null };
+const norm = s => String(s).toLowerCase().replace(/[^a-z]/g, "");
+// Sprite tile [file, x, y, sheetW, sheetH] (48px tiles) scaled to any element size via % units.
+const spriteStyle = ([file, x, y, sw, sh]) => `background-image:url(img/${file});background-size:${100 * sw / 48}% ${100 * sh / 48}%;background-position:${sw > 48 ? 100 * x / (sw - 48) : 0}% ${sh > 48 ? 100 * y / (sh - 48) : 0}%`;
+if (!SITE) (async () => {
+  try {
+    const v = (await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json())[0];
+    const data = (await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/champion.json`)).json()).data;
+    const ids = {}; for (const c of Object.values(data)) { ids[norm(c.name)] = c.id; ids[norm(c.id)] = c.id; }
+    ICON = { v, ids }; renderAll();
+    const items = (await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/item.json`)).json()).data;
+    const byName = {}; for (const [id, it] of Object.entries(items)) if (it.maps?.["11"] !== false) byName[norm(it.name)] = { id, ...it };
+    ITEMDD = byName; ITEM_INFO = null; renderAll();
+    const trees = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/runesReforged.json`)).json();
+    RUNEDD = {}; for (const t of trees) t.slots.forEach((sl, si) => sl.runes.forEach(r => { RUNEDD[norm(r.name)] = { img: `https://ddragon.leagueoflegends.com/cdn/img/${r.icon}`, tree: t.name, key: si === 0 }; }));
+    const spells = (await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/summoner.json`)).json()).data;
+    SPELLDD = {}; for (const sp of Object.values(spells)) SPELLDD[norm(sp.name)] = `https://ddragon.leagueoflegends.com/cdn/${v}/img/spell/${sp.image.full}`;
+    if (S.view === "matchups") renderMatchups();
+  } catch (e) { /* offline: initials */ }
+})();
+function icon(name, cls = "") {
+  const id = ICON.ids[norm(name)];
+  const init = esc(String(name).replace(/[^A-Za-z]/g, "").slice(0, 2));
+  const sp = ICON.sp?.[norm(name)];
+  if (typeof sp === "string") return `<img class="ic ${cls}" loading="lazy" decoding="async" alt="" src="img/${esc(sp)}" onerror="this.outerHTML='<span class=&quot;ic ${cls}&quot;>${init}</span>'">`;
+  if (sp) return `<span class="ic ${cls}" role="img" aria-label="${esc(name)}" style="${spriteStyle(sp)}"></span>`;
+  return id ? `<img class="ic ${cls}" loading="lazy" alt="" src="https://ddragon.leagueoflegends.com/cdn/${ICON.v}/img/champion/${id}.png" onerror="this.outerHTML='<span class=&quot;ic ${cls}&quot;>${init}</span>'">`
+            : `<span class="ic ${cls}">${init}</span>`;
+}
+// Wide splash art for broadcast-style pick slots: bundled files on the website, Riot's CDN locally.
+function splash(name) {
+  const sp = ICON.sp?.[norm(name)];
+  if (typeof sp === "string") return `img/splash/${sp.replace(/^champ\//, "").replace(/\.png$/, ".jpg")}`;
+  const id = ICON.ids?.[norm(name)];
+  return id ? `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${id}_0.jpg` : "";
+}
+const chip = (name, sub = "") => `<span class="ch">${icon(name)}<b>${esc(name)}</b>${sub}</span>`;
+
+// ---------- filtering & stats ----------
+function filtered(over = {}) {
+  const f = { ...S, ...over };
+  return GAMES.filter(g => (f.scope === "A" || g.sc === f.scope) && (f.stage === "A" || g.st === f.stage)
+    && (!f.league || g.lg === f.league) && (!f.tour || g.t === f.tour) && (!f.patch || g.v === f.patch)
+    && (!f.from || g.d >= f.from) && (!f.to || g.d <= f.to));
+}
+function blank() {
+  return { present: 0, prio: 0, picks: 0, bans: 0, wins: 0, pickNo: 0, ph1: 0, ph1w: 0, blind: 0, blindW: 0, counter: 0, counterW: 0,
+    side: [{ n: 0, w: 0 }, { n: 0, w: 0 }], banSide: [0, 0], slot: {}, banSlot: {}, roles: {}, players: {}, teams: {}, bannedBy: {},
+    k: 0, d: 0, a: 0, kdaN: 0, with: {}, vs: {}, firstRot: 0 };
+}
+const bump = (m, k, won) => { const e = m[k] || (m[k] = { n: 0, w: 0 }); e.n++; e.w += won; };
+function compute(games) {
+  const C = {};
+  for (const g of games) {
+    const best = {};
+    for (const b of g.b) best[b[0]] = Math.max(best[b[0]] || 0, (21 - b[3]) / 20);
+    for (const p of g.p) best[p[0]] = Math.max(best[p[0]] || 0, (21 - p[4]) / 20);
+    for (const ch in best) { const c = C[ch] || (C[ch] = blank()); c.present++; c.prio += best[ch]; }
+    for (const [ch, sd, no] of g.b) { const c = C[ch]; c.bans++; c.banSide[sd]++; const k = slotKey(sd, no); c.banSlot[k] = (c.banSlot[k] || 0) + 1; bump(c.bannedBy, g.tm[sd] || "?", 0); }
+    for (const p of g.p) {
+      const [ch, sd, no, overall, , role, pl, won, k, d, a, blind] = p, c = C[ch];
+      c.picks++; c.wins += won; c.pickNo += overall;
+      if (overall <= 6) { c.ph1++; c.ph1w += won; } if (overall <= 3) c.firstRot++;
+      c.side[sd].n++; c.side[sd].w += won;
+      bump(c.slot, slotKey(sd, no), won); bump(c.roles, role, won);
+      if (pl) bump(c.players, pl, won);
+      bump(c.teams, g.tm[sd] || "?", won);
+      if (blind === 1) { c.blind++; c.blindW += won; } else if (blind === 0) { c.counter++; c.counterW += won; }
+      if (k != null) { c.k += k; c.d += d; c.a += a; c.kdaN++; }
+      for (const q of g.p) {
+        if (q === p) continue;
+        if (q[1] === sd) bump(c.with, q[0], won);
+        else if (q[5] === role && role !== "?") bump(c.vs, q[0], won);
+      }
+    }
+  }
+  const N = games.length;
+  for (const ch in C) {
+    const c = C[ch];
+    c.name = ch; c.prioScore = N ? 100 * c.prio / N : 0; c.presence = pct(c.present, N);
+    c.pickRate = pct(c.picks, N); c.banRate = pct(c.bans, N); c.wr = pct(c.wins, c.picks);
+    c.avgPick = c.picks ? c.pickNo / c.picks : null; c.ph1Rate = pct(c.ph1, c.picks); c.blindRate = pct(c.blind, c.blind + c.counter);
+    const rs = Object.entries(c.roles).filter(([r]) => r !== "?").sort((a, b) => b[1].n - a[1].n);
+    c.mainRole = rs[0]?.[0] || ""; c.roleList = rs.filter(([, e]) => e.n >= Math.max(2, .1 * c.picks)).map(([r]) => r);
+    let bw = null;
+    for (const [lbl, slots] of WINDOWS) {
+      let n = 0, w = 0; for (const s of slots) { n += c.slot[s]?.n || 0; w += c.slot[s]?.w || 0; }
+      if (n >= 3 && (!bw || shrunk(w, n) > bw.s)) bw = { lbl, n, w, s: shrunk(w, n) };
+    }
+    c.bestWindow = bw;
+  }
+  return { C, N };
+}
+// per-patch prio for every champion (for sparklines / trends / movers)
+function patchSeries(games) {
+  const by = {}; for (const g of games) if (g.v) (by[g.v] ||= []).push(g);
+  // Skip thin patches (e.g. a handful of games on a new patch) so trends aren't noise.
+  const minN = Math.min(20, Math.max(3, Math.round(games.length * .02)));
+  const patches = Object.keys(by).filter(v => by[v].length >= minN).sort(patchCmp);
+  const P = {};
+  patches.forEach((v, i) => {
+    const gs = by[v], N = gs.length, best = {};
+    for (const g of gs) {
+      const b = {}; for (const x of g.b) b[x[0]] = Math.max(b[x[0]] || 0, (21 - x[3]) / 20);
+      for (const p of g.p) b[p[0]] = Math.max(b[p[0]] || 0, (21 - p[4]) / 20);
+      for (const ch in b) best[ch] = (best[ch] || 0) + b[ch];
+    }
+    for (const ch in best) (P[ch] ||= new Array(patches.length).fill(0))[i] = 100 * best[ch] / N;
+  });
+  return { patches, n: patches.map(v => by[v].length), P };
+}
+
+// ---------- shared chart pieces ----------
+function spark(vals, w = 72, h = 22) {
+  if (!vals || vals.length < 2) return "";
+  const max = Math.max(...vals, 1), step = w / (vals.length - 1);
+  const pts = vals.map((v, i) => `${(i * step).toFixed(1)},${(h - 2 - (h - 4) * v / max).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function lineChart(labels, vals, ns, { h = 150, fmtY = v => fmt(v, 0), tip }) {
+  const W = 760, H = h, L = 34, R = 10, T = 10, B = 24, max = Math.max(10, ...vals) * 1.1;
+  const x = i => L + (labels.length < 2 ? (W - L - R) / 2 : i * (W - L - R) / (labels.length - 1)), y = v => T + (H - T - B) * (1 - v / max);
+  const ticks = [0, max / 2, max].map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${fmtY(t)}</text>`).join("");
+  const every = Math.ceil(labels.length / 14);
+  const xl = labels.map((l, i) => i % every ? "" : `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>`).join("");
+  const path = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const dots = vals.map((v, i) => `<g data-tip="${esc(tip(i))}"><circle cx="${x(i)}" cy="${y(v)}" r="12" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/></g>`).join("");
+  return `<div class="line"><svg viewBox="0 0 ${W} ${H}"><g class="grid">${ticks}</g>${xl}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}</svg></div>`;
+}
+function vbars(entries, { max, ref, tip, showVal }) {
+  const top = max || Math.max(1, ...entries.map(e => e.v || 0));
+  return `<div class="vbars">${ref != null ? `<div class="ref" style="bottom:${100 * ref / top}%"></div>` : ""}` +
+    entries.map(e => `<div class="col" data-tip="${esc(tip(e))}">${showVal && e.v ? `<div class="val">${showVal(e)}</div>` : ""}<div class="bar ${e.low ? "low" : ""}" style="height:${100 * (e.v || 0) / top}%;background:${e.color}"></div></div>`).join("") +
+    `</div><div class="xl">${entries.map(e => `<div>${e.label}</div>`).join("")}</div>`;
+}
+const sideColor = s => s[0] === "B" ? "var(--blue-side)" : "var(--red-side)";
+function wrRows(items) {
+  return `<div class="rows">` + items.map(([label, w, n, color]) => {
+    const wr = n ? 100 * w / n : null;
+    return `<div class="r" data-tip="${esc(`${label}: ${fmt(wr)}% win rate · ${w}W ${n - w}L`)}"><span>${esc(label)}</span>
+      <div class="track"><div class="fill" style="width:${wr ?? 0}%;background:${color || "var(--accent)"};opacity:${n < 3 ? .35 : 1}"></div><div class="mid"></div></div>
+      <span class="v">${n ? fmt(wr, 0) + "%" : "–"} <span class="faint">· ${n}</span></span></div>`;
+  }).join("") + `</div>`;
+}
+function entryTable(rows, head, { champ = false, limit = 8 } = {}) {
+  if (!rows.length) return `<div class="faint">Not enough games</div>`;
+  return `<table class="mini"><thead><tr><th class="l">${head}</th><th>Games</th><th>Win %</th></tr></thead><tbody>` +
+    rows.slice(0, limit).map(([k, e]) => `<tr ${champ ? `class="click" data-champ="${esc(k)}"` : ""}><td class="l">${champ ? chip(k) : esc(k)}</td><td>${e.n}</td><td class="${wrClass(e.w, e.n)}">${fmt(100 * e.w / e.n, 0)}</td></tr>`).join("") + "</tbody></table>";
+}
+const byCount = m => Object.entries(m).sort((a, b) => b[1].n - a[1].n || b[1].w - a[1].w);
+const byShrunk = (m, min) => Object.entries(m).filter(([, e]) => e.n >= min).sort((a, b) => shrunk(b[1].w, b[1].n) - shrunk(a[1].w, a[1].n));
+
+// ---------- views ----------
+let CUR = null, SER = null, ROWS = [];
+function inRole(c) { return !S.role || (c.roles[S.role]?.n || 0) >= Math.max(1, .25 * c.picks) || (!c.picks && c.mainRole === S.role); }
+
+function renderChamps() {
+  const key = S.sort, val = c => key === "bestWindow" ? (c.bestWindow?.s ?? -1) : key === "trend" ? trendDelta(c.name) ?? -999 : c[key];
+  ROWS = Object.values(CUR.C).filter(c => c.present >= S.minp && inRole(c) && c.name.toLowerCase().includes(S.q.toLowerCase()));
+  ROWS.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === "string" ? x.localeCompare(y) : ((x ?? -1) - (y ?? -1))) * S.dir; });
+  const maxPrio = Math.max(1, ...ROWS.map(c => c.prioScore));
+  const cols = [
+    ["name", "Champion", "l", c => chip(c.name)],
+    ["mainRole", "Role", "l", c => c.roleList.map(r => `<span class="pill">${r}</span>`).join(" ")],
+    ["prioScore", "Prio", "", c => `<span class="pbar"><span class="t"><i style="width:${100 * c.prioScore / maxPrio}%"></i></span><b>${fmt(c.prioScore)}</b></span>`],
+    ["trend", "Trend", "", c => { const s = SER.P[c.name]; const d = trendDelta(c.name); return `${spark(s?.slice(-8))} <span class="delta ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d == null ? "" : (d > 0 ? "+" : "") + fmt(d)}</span>`; }],
+    ["presence", "Pres", "", c => fmt(c.presence, 0) + "%"],
+    ["pickRate", "Pick", "", c => fmt(c.pickRate, 0) + "%"],
+    ["banRate", "Ban", "", c => fmt(c.banRate, 0) + "%"],
+    ["wr", "Win", "", c => `<span class="${wrClass(c.wins, c.picks)}">${fmt(c.wr, 0)}%</span> <span class="faint">${c.wins}–${c.picks - c.wins}</span>`],
+    ["avgPick", "Avg pick", "", c => fmt(c.avgPick)],
+    ["ph1Rate", "Ph1", "", c => c.picks ? fmt(c.ph1Rate, 0) + "%" : "–"],
+    ["blindRate", "Blind", "", c => c.blind + c.counter ? fmt(c.blindRate, 0) + "%" : "–"],
+    ["bestWindow", "Best window", "l", c => c.bestWindow ? `<b>${c.bestWindow.lbl}</b> <span class="faint">${fmt(100 * c.bestWindow.w / c.bestWindow.n, 0)}% · ${c.bestWindow.n}</span>` : `<span class="faint">–</span>`],
+  ];
+  $("v-champs").innerHTML = `<div class="card tablecard"><div class="tablescroll"><table>
+    <thead><tr><th></th>${cols.map(([k, l, cl]) => `<th data-k="${k}" class="${cl} ${k === S.sort ? "sorted" : ""}">${l}${k === S.sort ? (S.dir > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead>
+    <tbody>${ROWS.map((c, i) => `<tr data-champ="${esc(c.name)}"><td class="rank">${i + 1}</td>${cols.map(([, , cl, f]) => `<td class="${cl}">${f(c)}</td>`).join("")}</tr>`).join("")
+      || `<tr><td colspan="${cols.length + 1}" class="empty">No champions match these filters</td></tr>`}</tbody></table></div></div>`;
+}
+function trendDelta(ch) {
+  const s = SER.P[ch]; if (!s || SER.patches.length < 2) return null;
+  const k = SER.patches.length, recent = s.slice(-2), prev = s.slice(-4, -2);
+  if (!prev.length) return null;
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  return avg(recent) - avg(prev);
+}
+
+function renderOverview() {
+  const games = filtered(), N = games.length;
+  if (!N) { $("v-overview").innerHTML = `<div class="empty">No games match these filters</div>`; return; }
+  const blueW = games.reduce((a, g) => a + g.bw, 0);
+  const all = Object.values(CUR.C);
+  const picked = all.filter(c => c.picks).length;
+  const fp = {}; for (const g of games) { const p = g.p.find(x => x[3] === 1); if (p) bump(fp, p[0], p[7]); }
+  const r5 = {}; for (const g of games) { const p = g.p.find(x => x[3] === 10); if (p) bump(r5, p[0], p[7]); }
+  const min = Math.max(3, Math.round(N * .02));
+  const li = (rows, right) => `<div class="list">${rows.map((c, i) => `<div class="li" data-champ="${esc(c.name ?? c[0])}"><span class="rk">${i + 1}</span>${chip(c.name ?? c[0])}<span class="r num">${right(c)}</span></div>`).join("") || `<div class="faint">Not enough games</div>`}</div>`;
+  const movers = all.filter(c => c.present >= S.minp).map(c => [c, trendDelta(c.name)]).filter(([, d]) => d != null);
+  const up = movers.slice().sort((a, b) => b[1] - a[1]).slice(0, 6), down = movers.slice().sort((a, b) => a[1] - b[1]).slice(0, 6);
+  const lastTwo = SER.patches.slice(-2).join(" & "), prevTwo = SER.patches.slice(-4, -2).join(" & ");
+  $("v-overview").innerHTML = `
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="stat"><div class="l">Games</div><div class="v">${N.toLocaleString()}</div><div class="s">${new Set(games.map(g => g.s)).size} series · ${new Set(games.map(g => g.lg)).size} leagues</div></div>
+      <div class="stat"><div class="l">Blue side win rate</div><div class="v">${fmt(pct(blueW, N))}%</div><div class="s">${blueW}W – ${N - blueW}L</div></div>
+      <div class="stat"><div class="l">Champions picked</div><div class="v">${picked}</div><div class="s">${all.length} picked or banned</div></div>
+      <div class="stat"><div class="l">Patches</div><div class="v">${SER.patches.length ? esc(SER.patches[0]) + " → " + esc(SER.patches[SER.patches.length - 1]) : "–"}</div><div class="s">${SER.patches.length} patches in range</div></div>
+    </div>
+    <h3 style="margin:22px 0 10px">Top prio by role</h3>
+    <div class="grid g5">${ROLES.map(r => {
+      const rows = all.filter(c => c.mainRole === r && c.present >= S.minp).sort((a, b) => b.prioScore - a.prioScore).slice(0, 8);
+      return `<div class="card"><div class="rolehead"><h3 style="margin:0">${ROLE_NAME[r]}</h3><span class="faint" style="font-size:11px">prio · win</span></div>${li(rows, c => `${fmt(c.prioScore)}<small>${fmt(c.wr, 0)}% · ${c.picks}</small>`)}</div>`;
+    }).join("")}</div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h3>Rising prio</h3><div class="note" style="margin:-6px 0 8px">Patches ${esc(lastTwo) || "–"} vs ${esc(prevTwo) || "–"}</div>${li(up.filter(([, d]) => d > 0).map(([c]) => c), c => `<span class="delta up">+${fmt(trendDelta(c.name))}</span><small>now ${fmt(SER.P[c.name].slice(-1)[0])}</small>`)}</div>
+      <div class="card"><h3>Falling prio</h3><div class="note" style="margin:-6px 0 8px">Patches ${esc(lastTwo) || "–"} vs ${esc(prevTwo) || "–"}</div>${li(down.filter(([, d]) => d < 0).map(([c]) => c), c => `<span class="delta down">${fmt(trendDelta(c.name))}</span><small>now ${fmt(SER.P[c.name].slice(-1)[0])}</small>`)}</div>
+      <div class="card"><h3>Most banned</h3>${li(all.slice().sort((a, b) => b.bans - a.bans).slice(0, 8), c => `${fmt(c.banRate, 0)}%<small>${c.bans} bans · ${fmt(pct(c.banSide[0], c.bans), 0)}% by blue</small>`)}</div>
+      <div class="card"><h3>First picks (B1)</h3>${li(byCount(fp).slice(0, 8), ([ch, e]) => `${e.n}<small>${fmt(100 * e.w / e.n, 0)}% win</small>`)}</div>
+      <div class="card"><h3>Best blind picks</h3><div class="note" style="margin:-6px 0 8px">Win rate when picked before the enemy laner, ≥${min} blind games</div>${li(all.filter(c => c.blind >= min).sort((a, b) => shrunk(b.blindW, b.blind) - shrunk(a.blindW, a.blind)).slice(0, 8), c => `${fmt(pct(c.blindW, c.blind), 0)}%<small>${c.blind} blind</small>`)}</div>
+      <div class="card"><h3>Best counter-picks</h3><div class="note" style="margin:-6px 0 8px">Win rate when picked after the enemy laner, ≥${min} counter games</div>${li(all.filter(c => c.counter >= min).sort((a, b) => shrunk(b.counterW, b.counter) - shrunk(a.counterW, a.counter)).slice(0, 8), c => `${fmt(pct(c.counterW, c.counter), 0)}%<small>${c.counter} counter</small>`)}</div>
+      <div class="card"><h3>Last picks (R5)</h3>${li(byCount(r5).slice(0, 8), ([ch, e]) => `${e.n}<small>${fmt(100 * e.w / e.n, 0)}% win</small>`)}</div>
+      <div class="card"><h3>Highest win rate</h3><div class="note" style="margin:-6px 0 8px">≥${Math.max(10, min)} picks, shrunk toward 50%</div>${li(all.filter(c => c.picks >= Math.max(10, min)).sort((a, b) => shrunk(b.wins, b.picks) - shrunk(a.wins, a.picks)).slice(0, 8), c => `${fmt(c.wr, 0)}%<small>${c.wins}–${c.picks - c.wins}</small>`)}</div>
+      <div class="card"><h3>Prio, rarely played</h3><div class="note" style="margin:-6px 0 8px">Ban share of presence — respected but avoided</div>${li(all.filter(c => c.present >= Math.max(10, min)).sort((a, b) => b.bans / b.present - a.bans / a.present).slice(0, 8), c => `${fmt(pct(c.bans, c.present), 0)}%<small>${c.bans}B · ${c.picks}P</small>`)}</div>
+    </div>`;
+}
+
+const mainLg = t => Object.entries(t.lg || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+function renderTeams() {
+  const games = filtered();
+  const T = {};
+  for (const g of games) for (const sd of [0, 1]) {
+    const name = g.tm[sd] || "?", t = T[name] || (T[name] = { name, lg: {}, n: 0, w: 0, side: [{ n: 0, w: 0 }, { n: 0, w: 0 }], picks: {}, bans: {}, bannedVs: {}, first: {}, players: {}, prio: {} });
+    const won = sd === 0 ? g.bw : 1 - g.bw;
+    t.n++; t.w += won; t.side[sd].n++; t.side[sd].w += won; t.lg[g.lg] = (t.lg[g.lg] || 0) + 1;
+    const mine = g.p.filter(p => p[1] === sd);
+    for (const p of mine) { bump(t.picks, p[0], won); if (p[6]) { const pl = t.players[p[6]] || (t.players[p[6]] = { role: {}, champs: {}, n: 0, w: 0 }); pl.n++; pl.w += won; pl.role[p[5]] = (pl.role[p[5]] || 0) + 1; bump(pl.champs, p[0], won); } }
+    const fp = mine.find(p => p[2] === 1); if (fp) bump(t.first, fp[0], won);
+    for (const b of g.b) bump(b[1] === sd ? t.bans : t.bannedVs, b[0], won);
+  }
+  const teams = Object.values(T).filter(t => t.n >= 3).sort((a, b) => b.n - a.n);
+  if (!teams.length) { $("v-teams").innerHTML = `<div class="empty">No teams match these filters</div>`; return; }
+  if (!T[S.team] || T[S.team].n < 3) S.team = teams[0].name;
+  const t = T[S.team];
+  const players = Object.entries(t.players).filter(([, p]) => p.n >= Math.max(2, t.n * .15))
+    .map(([name, p]) => ({ name, ...p, mainRole: Object.entries(p.role).sort((a, b) => b[1] - a[1])[0][0] }))
+    .sort((a, b) => ROLES.indexOf(a.mainRole) - ROLES.indexOf(b.mainRole) || b.n - a.n);
+  const champList = (m, lim = 8) => `<div class="list">${byCount(m).slice(0, lim).map(([ch, e], i) => `<div class="li" data-champ="${esc(ch)}"><span class="rk">${i + 1}</span>${chip(ch)}<span class="r num">${e.n}<small class="${wrClass(e.w, e.n)}">${fmt(100 * e.w / e.n, 0)}% win</small></span></div>`).join("") || `<div class="faint">–</div>`}</div>`;
+  $("v-teams").innerHTML = `
+    <div class="teamhead tmhead" style="--tc:${esc(TEAMS[t.name]?.color || "var(--border-strong)")}">${teamLogo(t.name, "lg")}
+      <div class="tmname"><h2>${esc(t.name)}</h2><div class="muted">${TEAMS[t.name]?.short ? `<b>${esc(TEAMS[t.name].short)}</b> · ` : ""}${esc(mainLg(t))} · ${t.n} games · <span class="${wrClass(t.w, t.n)}">${fmt(pct(t.w, t.n), 0)}%</span> win</div></div>
+      <div class="tmfind">${comboHtml("teamSel", "", "Search teams…")}<span class="faint">${teams.length} teams with ≥3 games</span></div></div>
+    <div class="grid g4" style="margin-bottom:16px">
+      <div class="stat"><div class="l">Record</div><div class="v">${t.w}–${t.n - t.w}</div><div class="s">${fmt(pct(t.w, t.n), 0)}% win rate · ${t.n} games</div></div>
+      <div class="stat"><div class="l">Blue side</div><div class="v">${fmt(pct(t.side[0].w, t.side[0].n), 0)}%</div><div class="s">${t.side[0].w}–${t.side[0].n - t.side[0].w}</div></div>
+      <div class="stat"><div class="l">Red side</div><div class="v">${fmt(pct(t.side[1].w, t.side[1].n), 0)}%</div><div class="s">${t.side[1].w}–${t.side[1].n - t.side[1].w}</div></div>
+      <div class="stat"><div class="l">Unique champions</div><div class="v">${Object.keys(t.picks).length}</div><div class="s">picked across ${t.n} games</div></div>
+    </div>
+    <div class="grid g4">
+      <div class="card"><h3>Most picked</h3>${champList(t.picks)}</div>
+      <div class="card"><h3>Their first pick</h3>${champList(t.first)}</div>
+      <div class="card"><h3>They ban</h3>${champList(t.bans)}</div>
+      <div class="card"><h3>Banned against them</h3>${champList(t.bannedVs)}</div>
+    </div>
+    <h3 style="margin:22px 0 10px">Roster champion pools</h3>
+    <div class="grid g5">${players.map(p => `<div class="card"><div class="rolehead"><div><b style="font-size:15px">${esc(p.name)}</b> <span class="pill">${p.mainRole}</span></div><span class="faint num" style="font-size:12px">${p.n} g · ${fmt(pct(p.w, p.n), 0)}%</span></div>${champList(p.champs, 6)}</div>`).join("")}</div>`;
+  wireCombo("teamSel", teams.map(x => ({ v: x.name, label: x.name, key: TEAMS[x.name]?.short || "", html: teamLogo(x.name, "sm"), sub: `${mainLg(x)} · ${x.n} games` })), v => { S.team = v; renderTeams(); });
+}
+
+// ---------- items ----------
+let ITEMDD = null, ITEM_INFO = null;
+const NON_CORE = /quest|ward|lens|alteration|totem|potion|elixir|doran|cull|dark seal|tear of the goddess|scanner|stopwatch|world atlas|runic compass|bounty of worlds|poro|biscuit|refillable/i;
+const BOOTS_RX = /boots|treads|greaves|crushers|steelcaps|swiftness|lucidity|shoes|advance|swiftmarch|forward/i;
+function itemInfo() {
+  if (ITEM_INFO) return ITEM_INFO;
+  ITEM_INFO = ITEM_TABLE.map(([name]) => {
+    const dd = ITEMDD?.[norm(name)];
+    let kind;
+    if (dd) {
+      const tags = dd.tags || [];
+      if (tags.includes("Trinket") || tags.includes("Consumable") || NON_CORE.test(name)) kind = "other";
+      else if (tags.includes("Boots")) kind = name === "Boots" ? "other" : "boots";
+      else kind = (!dd.into || !dd.into.length) && (dd.gold?.total || 0) >= 1000 ? "core" : "other";
+    } else kind = NON_CORE.test(name) ? "other" : name !== "Boots" && BOOTS_RX.test(name) ? "boots" : "core";
+    return { name, kind, sp: dd?.sp || null, img: dd && !SITE ? `https://ddragon.leagueoflegends.com/cdn/${ICON.v}/img/item/${dd.id}.png` : null };
+  });
+  return ITEM_INFO;
+}
+const itemChip = i => { const it = itemInfo()[i]; return `<span class="ch">${it.sp ? `<span class="ic sm" style="${spriteStyle(it.sp)}"></span>` : it.img ?`<img class="ic sm" loading="lazy" alt="" src="${it.img}">` : `<span class="ic sm">${esc(it.name.slice(0, 2))}</span>`}<b style="font-weight:550">${esc(it.name)}</b></span>`; };
+
+// ---------- matchups & items ----------
+const DIV_WIN = "#00a888", DIV_LOSE = "#e76624";
+function divBg(w, n) {
+  if (n < 3) return "transparent";
+  const d = Math.max(-1, Math.min(1, (w / n - .5) / .3));
+  return `color-mix(in srgb, ${d >= 0 ? DIV_WIN : DIV_LOSE} ${Math.round(Math.abs(d) * 70)}%, var(--surface-2))`;
+}
+function laneData(games, champ, opp) {
+  const vs = {}, picks = [];
+  for (const g of games) for (const p of g.p) {
+    if (p[0] !== champ) continue;
+    const q = g.p.find(x => x[1] !== p[1] && x[5] === p[5] && p[5] !== "?");
+    if (q) { const e = vs[q[0]] || (vs[q[0]] = { n: 0, w: 0, k: 0, d: 0, a: 0, kn: 0, blind: 0 }); e.n++; e.w += p[7]; if (p[8] != null) { e.k += p[8]; e.d += p[9]; e.a += p[10]; e.kn++; } if (p[11] === 1) e.blind++; }
+    if (!opp || q?.[0] === opp) picks.push(p);
+  }
+  return { vs, picks };
+}
+// ---------- runes (Leaguepedia) ----------
+let RUNEDD = null, SPELLDD = null;
+const SHARD = { "adaptiveforce": "AF", "attackspeed": "AS", "abilityhaste": "AH", "health": "HP", "healthscaling": "HP+", "movespeed": "MS", "tenacityandslowresist": "Ten", "armor": "Arm", "magicresist": "MR" };
+function runeIc(name, big) {
+  const r = RUNEDD?.[norm(name)];
+  return r ? `<img class="rn${big ? " big" : ""}" alt="" title="${esc(name)}" src="${esc(r.img)}" loading="lazy">` : `<span class="rn txt" title="${esc(name)}">${esc(String(name).slice(0, 2))}</span>`;
+}
+const spellIc = name => { const f = SPELLDD?.[norm(name)]; return f ? `<img class="rn sp" alt="" title="${esc(name)}" src="${esc(f)}" loading="lazy">` : `<span class="rn txt" title="${esc(name)}">${esc(String(name).slice(0, 2))}</span>`; };
+function runeStats(picks) {
+  const all = picks.filter(p => p[13] != null && RUNE_TABLE[p[13]]);
+  // Leave out pages that use runes no longer in the game (e.g. Phase Rush), judged by Riot's current rune list.
+  const current = p => !RUNEDD || RUNE_TABLE[p[13]][0].split(",").slice(0, 6).every(x => RUNEDD[norm(x)]);
+  const ps = all.filter(current), removed = {};
+  for (const p of all) if (!current(p)) for (const x of RUNE_TABLE[p[13]][0].split(",").slice(0, 6)) if (!RUNEDD[norm(x)]) removed[x] = 1;
+  const add = (m, k, p) => { const e = m[k] || (m[k] = { n: 0, w: 0 }); e.n++; e.w += p[7]; return e; };
+  const keys = {}, pages = {}, spells = {};
+  for (const p of ps) {
+    const [runes, sp] = RUNE_TABLE[p[13]], r = runes.split(",");
+    add(keys, r[0], p);
+    const e = add(pages, r.slice(0, 6).join(","), p); (e.sh ||= {})[r.slice(6).join(",")] = (e.sh[r.slice(6).join(",")] || 0) + 1;
+    if (sp) add(spells, sp.split(",").sort().join(","), p);
+  }
+  const top = (m, k) => Object.entries(m).sort((a, b) => b[1].n - a[1].n).slice(0, k);
+  return { N: ps.length, old: all.length - ps.length, removed: Object.keys(removed), keys: top(keys, 6), pages: top(pages, 6), spells: top(spells, 5) };
+}
+function runeCard(picks, c) {
+  if (!RUNE_TABLE.length) return `<div class="card" style="margin-top:16px"><h3>Runes &amp; summoner spells</h3><div class="faint">No rune data yet. Run <code>python fetch_runes.py</code> then <code>python build.py</code>.</div></div>`;
+  const R = runeStats(picks), pc = n => fmt(pct(n, R.N), 0) + "%";
+  const wr = e => `<span class="${wrClass(e.w, e.n)}">${fmt(pct(e.w, e.n), 0)}%</span>`;
+  if (!R.N) return `<div class="card" style="margin-top:16px"><h3>Runes &amp; summoner spells${S.opp ? ` vs ${esc(S.opp)}` : ""}</h3><div class="faint">No rune data for these games.</div></div>`;
+  const shardTxt = sh => { const best = Object.entries(sh).sort((a, b) => b[1] - a[1])[0]?.[0] || ""; return best.split(",").map(x => SHARD[norm(x)] || x).join(" · "); };
+  return `<div class="card" style="margin-top:16px"><h3>Runes &amp; summoner spells${S.opp ? ` vs ${esc(S.opp)}` : ""}</h3>
+    <div class="note" style="margin:-6px 0 12px">${R.N} of ${picks.length} ${esc(c.name)} games have current rune data (from Leaguepedia). Win rates are for games with that choice.${R.old ? ` ${R.old} older games are left out because they used runes since removed (${esc(R.removed.join(", "))}).` : ""}</div>
+    <div class="grid runegrid">
+      <div><h3 style="margin-bottom:6px">Keystones</h3><table class="mini"><thead><tr><th class="l">Keystone</th><th>Games</th><th>Pick</th><th>Win</th></tr></thead><tbody>
+        ${R.keys.map(([k, e]) => `<tr><td class="l"><span class="ch">${runeIc(k, true)}<b style="font-weight:550">${esc(k)}</b></span></td><td>${e.n}</td><td class="faint">${pc(e.n)}</td><td>${wr(e)}</td></tr>`).join("")}</tbody></table></div>
+      <div><h3 style="margin-bottom:6px">Most common rune pages</h3><table class="mini"><thead><tr><th class="l">Primary · secondary · shards</th><th>Games</th><th>Win</th></tr></thead><tbody>
+        ${R.pages.map(([k, e]) => { const r = k.split(","); return `<tr data-tip="${esc(r.join(" · "))}"><td class="l"><span class="rpage">${runeIc(r[0], true)}${r.slice(1, 4).map(x => runeIc(x)).join("")}<i class="rsep"></i>${r.slice(4, 6).map(x => runeIc(x)).join("")}<small class="faint">${esc(shardTxt(e.sh))}</small></span></td><td>${e.n}</td><td>${wr(e)}</td></tr>`; }).join("")}</tbody></table></div>
+      <div><h3 style="margin-bottom:6px">Summoner spells</h3><table class="mini"><thead><tr><th class="l">Spells</th><th>Games</th><th>Pick</th><th>Win</th></tr></thead><tbody>
+        ${R.spells.map(([k, e]) => `<tr><td class="l"><span class="ch">${k.split(",").map(spellIc).join("")}<b style="font-weight:550">${esc(k.replace(",", " + "))}</b></span></td><td>${e.n}</td><td class="faint">${pc(e.n)}</td><td>${wr(e)}</td></tr>`).join("")}</tbody></table></div>
+    </div></div>`;
+}
+function itemStats(picks) {
+  const info = itemInfo(), withItems = picks.filter(p => p[12]);
+  const N = withItems.length, W = withItems.reduce((a, p) => a + p[7], 0);
+  const per = {}, combos = {};
+  for (const p of withItems) {
+    const uniq = [...new Set(p[12])];
+    for (const i of uniq) { const e = per[i] || (per[i] = { n: 0, w: 0 }); e.n++; e.w += p[7]; }
+    const core = uniq.filter(i => info[i].kind === "core").sort((a, b) => a - b);
+    for (let a = 0; a < core.length; a++) for (let b = a + 1; b < core.length; b++) for (let c = b + 1; c < core.length; c++) {
+      const k = core[a] + "," + core[b] + "," + core[c]; const e = combos[k] || (combos[k] = { n: 0, w: 0 }); e.n++; e.w += p[7];
+    }
+  }
+  const rows = kind => Object.entries(per).filter(([i]) => info[i].kind === kind).map(([i, e]) => ({ i: +i, ...e, wo: N - e.n, ww: W - e.w })).sort((a, b) => b.n - a.n);
+  return { N, W, core: rows("core"), boots: rows("boots"), combos: Object.entries(combos).map(([k, e]) => ({ items: k.split(",").map(Number), ...e })).sort((a, b) => b.n - a.n) };
+}
+function itemTable(rows, N, limit) {
+  if (!rows.length) return `<div class="faint">No item data</div>`;
+  return `<table class="mini"><thead><tr><th class="l">Item</th><th>Built</th><th>Win with</th><th>Win without</th><th>Δ</th></tr></thead><tbody>` +
+    rows.slice(0, limit).map(r => {
+      const wWith = r.n ? 100 * r.w / r.n : null, wWo = r.wo ? 100 * r.ww / r.wo : null, d = wWith != null && wWo != null ? wWith - wWo : null;
+      return `<tr><td class="l">${itemChip(r.i)}</td><td>${fmt(pct(r.n, N), 0)}% <span class="faint">${r.n}</span></td><td class="${wrClass(r.w, r.n)}">${fmt(wWith, 0)}%</td><td>${r.wo >= 3 ? fmt(wWo, 0) + "%" : "–"}</td>
+        <td class="delta ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d == null || r.wo < 3 || r.n < 3 ? "–" : (d > 0 ? "+" : "") + fmt(d, 0)}</td></tr>`;
+    }).join("") + `</tbody></table>`;
+}
+
+// Searchable picker: type to filter, arrows + Enter or click to choose, Esc to cancel.
+const comboHtml = (id, shown, ph) => `<div class="combo" id="${id}"><input class="cbin" value="${esc(shown)}" data-shown="${esc(shown)}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false"><div class="cblist" hidden></div></div>`;
+function wireCombo(id, items, onPick) {
+  const root = $(id), inp = root.querySelector("input"), list = root.querySelector(".cblist");
+  let act = 0, shown = [];
+  const draw = q => {
+    const nq = norm(q); shown = items.filter(x => norm(x.label + " " + (x.key || "")).includes(nq));
+    if (nq) shown.sort((a, b) => !norm(a.label).startsWith(nq) - !norm(b.label).startsWith(nq)); act = 0;
+    list.innerHTML = shown.slice(0, 250).map((x, i) => `<div class="cbit ${i ? "" : "act"}" data-i="${i}">${x.html || (x.ch ? icon(x.ch, "sm") : `<span class="ic sm"></span>`)}<span>${esc(x.label)}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</div>`).join("") || `<div class="cbit faint">No match</div>`;
+    list.hidden = false;
+  };
+  const mark = () => { list.querySelectorAll(".cbit").forEach((d, i) => d.classList.toggle("act", i === act)); list.children[act]?.scrollIntoView({ block: "nearest" }); };
+  inp.onfocus = () => { inp.value = ""; draw(""); };
+  inp.oninput = () => draw(inp.value);
+  inp.onblur = () => { list.hidden = true; inp.value = inp.dataset.shown; };
+  inp.onkeydown = e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); act = Math.max(0, Math.min(shown.length - 1, act + (e.key === "ArrowDown" ? 1 : -1))); mark(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (shown[act]) { inp.blur(); onPick(shown[act].v); } }
+    else if (e.key === "Escape") inp.blur();
+  };
+  list.onmousedown = e => { const d = e.target.closest("[data-i]"); if (!d) return; e.preventDefault(); const it = shown[+d.dataset.i]; inp.blur(); onPick(it.v); };
+}
+function renderMatchups() {
+  const games = filtered();
+  const champs = Object.values(CUR.C).filter(c => c.picks >= 3).sort((a, b) => b.picks - a.picks);
+  if (!champs.length) { $("v-matchups").innerHTML = `<div class="empty">No games match these filters</div>`; return; }
+  if (!CUR.C[S.mchamp] || !CUR.C[S.mchamp].picks) S.mchamp = (S.champ && CUR.C[S.champ]?.picks ? S.champ : champs[0].name);
+  const c = CUR.C[S.mchamp];
+  const role = S.role || c.mainRole;
+  const { vs, picks } = laneData(games, c.name, S.opp);
+  if (S.opp && !vs[S.opp]) S.opp = "";
+  const base = pct(c.wins, c.picks);
+  const opps = Object.entries(vs).sort((a, b) => b[1].n - a[1].n);
+  const it = itemStats(S.opp ? picks : laneData(games, c.name, "").picks);
+  const hasItems = ITEM_TABLE.length > 0;
+
+  // role matrix: top champs in the role by picks
+  const inRoleC = Object.values(CUR.C).filter(x => (x.roles[role]?.n || 0) >= 3).sort((a, b) => (b.roles[role]?.n || 0) - (a.roles[role]?.n || 0)).slice(0, 14).map(x => x.name);
+  const M = {};
+  for (const g of games) for (const p of g.p) {
+    if (p[5] !== role) continue;
+    const q = g.p.find(x => x[1] !== p[1] && x[5] === role); if (!q) continue;
+    const k = p[0] + "|" + q[0]; const e = M[k] || (M[k] = { n: 0, w: 0 }); e.n++; e.w += p[7];
+  }
+  const lopsided = Object.entries(M).filter(([k, e]) => e.n >= 5 && k.split("|")[0] < k.split("|")[1]).map(([k, e]) => ({ a: k.split("|")[0], b: k.split("|")[1], ...e, s: shrunk(e.w, e.n) }))
+    .sort((x, y) => Math.abs(y.s - .5) - Math.abs(x.s - .5)).slice(0, 10)
+    .map(x => x.s >= .5 ? x : { a: x.b, b: x.a, n: x.n, w: x.n - x.w, s: 1 - x.s });
+
+  $("v-matchups").innerHTML = `
+    <div class="teamhead">
+      ${icon(c.name, "lg")}
+      <div><h2>${esc(c.name)}</h2><div class="muted" style="margin-top:4px">${ROLE_NAME[role] || role} · ${c.picks} picks · <span class="${wrClass(c.wins, c.picks)}">${fmt(base, 0)}%</span> win</div></div>
+      ${comboHtml("mSel", c.name, "Search champion…")}
+      ${comboHtml("oSel", S.opp ? "Vs " + S.opp : "Vs any opponent", "Search opponent…")}
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>Lane matchups</h3>
+        <div class="note" style="margin:-6px 0 8px">${opps.length} same-role opponents. Δ = matchup win rate minus ${esc(c.name)}'s overall ${fmt(base, 0)}%. Click a row to see items in that matchup.</div>
+        ${opps.length ? `<div class="scrollbox"><table class="mini"><thead><tr><th class="l">Vs</th><th>Games</th><th>W–L</th><th class="l" style="width:34%">Win rate</th><th>Δ</th><th>KDA</th><th>Blind</th></tr></thead><tbody>` +
+          opps.map(([o, e]) => { const wr = 100 * e.w / e.n, d = wr - base; return `<tr class="click" data-opp="${esc(o)}" style="${o === S.opp ? "background:var(--accent-soft)" : ""}"><td class="l">${chip(o)}</td><td>${e.n}</td><td class="faint">${e.w}–${e.n - e.w}</td>
+            <td class="l" data-tip="${esc(`${c.name} vs ${o}: ${fmt(wr)}% over ${e.n} games`)}"><div class="rows" style="margin:0"><div class="track" style="width:100%"><div class="fill" style="width:${wr}%;background:${wr >= 50 ? DIV_WIN : DIV_LOSE};opacity:${e.n < 3 ? .35 : 1}"></div><div class="mid"></div></div></div></td>
+            <td class="delta ${e.n >= 3 ? (d > 0 ? "up" : d < 0 ? "down" : "") : ""}">${e.n >= 3 ? (d > 0 ? "+" : "") + fmt(d, 0) : "–"}</td><td>${e.kn ? fmt((e.k + e.a) / Math.max(1, e.d), 1) : "–"}</td><td class="faint">${fmt(pct(e.blind, e.n), 0)}%</td></tr>`; }).join("") + `</tbody></table></div>` : `<div class="faint">No lane opponents in these filters</div>`}
+      </div>
+      <div class="card"><h3>Items ${S.opp ? `vs ${esc(S.opp)}` : ""}</h3>
+        ${hasItems ? `<div class="note" style="margin:-6px 0 10px">End-of-game inventory over ${it.N} games${S.opp ? ` against ${esc(S.opp)} <button class="reset" data-opp="">show all</button>` : ""}. Finished items only; win "with" vs "without" each item.</div>
+          ${itemTable(it.core, it.N, 12)}
+          <h3 style="margin:16px 0 8px">Boots</h3>${itemTable(it.boots, it.N, 5)}
+          <h3 style="margin:16px 0 8px">Most common 3-item cores</h3>
+          ${it.combos.length ? `<table class="mini"><thead><tr><th class="l">Items</th><th>Games</th><th>Win</th></tr></thead><tbody>${it.combos.slice(0, 6).map(x => `<tr><td class="l"><div style="display:flex;flex-wrap:wrap;gap:4px 14px">${x.items.map(itemChip).join("")}</div></td><td>${x.n}</td><td class="${wrClass(x.w, x.n)}">${fmt(100 * x.w / x.n, 0)}%</td></tr>`).join("")}</tbody></table>` : `<div class="faint">Not enough games</div>`}
+          <div class="note">Builds are final inventories; win-rate gaps partly reflect game length (winning games finish more items).</div>`
+        : `<div class="faint">No item data yet. Run <code>python fetch.py --skip-list</code> then <code>python build.py</code>.</div>`}
+      </div>
+    </div>
+    ${runeCard(S.opp ? picks : laneData(games, c.name, "").picks, c)}
+    <div class="card" style="margin-top:16px"><h3>${ROLE_NAME[role] || role} matchup matrix</h3>
+      <div class="note" style="margin:-6px 0 10px">Row champion's win rate against the column champion in lane. Top ${inRoleC.length} ${ROLE_NAME[role] || role} picks; blank = under 3 games.
+        <span style="margin-left:10px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${DIV_WIN};vertical-align:-1px"></i> row wins</span>
+        <span style="margin-left:10px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${DIV_LOSE};vertical-align:-1px"></i> row loses</span></div>
+      <div style="overflow:auto"><table class="mini matrix"><thead><tr><th></th>${inRoleC.map(b => `<th title="${esc(b)}" style="text-align:center">${icon(b, "sm")}</th>`).join("")}</tr></thead><tbody>
+        ${inRoleC.map(a => `<tr><td class="l">${chip(a)}</td>${inRoleC.map(b => { const e = M[a + "|" + b]; if (a === b) return `<td style="background:var(--surface-2)"></td>`;
+          return `<td class="${e ? "click" : ""}" ${e ? `data-pair="${esc(a)}|${esc(b)}"` : ""} data-tip="${esc(e ? `${a} vs ${b}: ${fmt(100 * e.w / e.n)}% · ${e.w}W ${e.n - e.w}L` : `${a} vs ${b}: no games`)}" style="text-align:center;background:${e ? divBg(e.w, e.n) : "transparent"};${a === c.name ? "outline:1px solid var(--border-strong)" : ""}">${e && e.n >= 3 ? fmt(100 * e.w / e.n, 0) : e ? `<span class="faint">${e.n}g</span>` : ""}</td>`; }).join("")}</tr>`).join("")}
+      </tbody></table></div></div>
+    <div class="card" style="margin-top:16px"><h3>Most lopsided ${ROLE_NAME[role] || role} matchups</h3>
+      <div class="note" style="margin:-6px 0 10px">≥5 games, ranked by win rate shrunk toward 50%.</div>
+      ${lopsided.length ? `<table class="mini"><thead><tr><th class="l">Favored</th><th class="l">Vs</th><th>Games</th><th>Win</th></tr></thead><tbody>${lopsided.map(x => `<tr class="click" data-pair="${esc(x.a)}|${esc(x.b)}"><td class="l">${chip(x.a)}</td><td class="l">${chip(x.b)}</td><td>${x.n}</td><td class="wr-hi">${fmt(100 * x.w / x.n, 0)}%</td></tr>`).join("")}</tbody></table>` : `<div class="faint">Not enough games</div>`}
+    </div>`;
+  wireCombo("mSel", champs.map(x => ({ v: x.name, ch: x.name, label: x.name, sub: `${x.picks} picks` })), v => { S.mchamp = v; S.opp = ""; renderMatchups(); });
+  wireCombo("oSel", [{ v: "", label: "Any opponent" }, ...opps.map(([o, e]) => ({ v: o, ch: o, label: o, sub: `${e.n} game${e.n === 1 ? "" : "s"}` }))], v => { S.opp = v; renderMatchups(); });
+}
+
+// ---------- drafter ----------
+// Pro draft order by draft position (F = team drafting first, S = second). Since 2026's
+// first-selection rule, either side can draft first, so positions are mapped to sides at runtime.
+const DORDER = [["b","F",1],["b","S",1],["b","F",2],["b","S",2],["b","F",3],["b","S",3],
+  ["p","F",1],["p","S",1],["p","S",2],["p","F",2],["p","F",3],["p","S",3],
+  ["b","S",4],["b","F",4],["b","S",5],["b","F",5],["p","S",4],["p","F",4],["p","F",5],["p","S",5]];
+const DR = { first: 0, list: [], q: "", role: "", sel: "", tIdx: -1, t0: 0, pool: ["", ""], poolW: 1 };   // pool[side] = scouted team name   // list[i] = champion for DORDER[i] (null = skipped ban)
+const sideOfPos = pos => pos === "F" ? DR.first : 1 - DR.first;
+const dLabel = ([t, pos, no]) => `${sideOfPos(pos) ? "Red" : "Blue"} ${t === "b" ? "ban" : "pick"} ${no}`;
+let DIDX = null, ROLEC = null, FLEX = null, ALLCH = null;   // FLEX = lanes a champion is really played in (≥15% of picks)
+function draftIndex() {
+  if (DIDX) return;
+  DIDX = new Map(); const rc = {}, rcp = {};
+  for (const g of GAMES) {
+    const acts = [...g.b.map(b => ["b", b[0], b[1], b[2], b[3], null]), ...g.p.map(p => ["p", p[0], p[1], p[2], p[4], p[7]])].sort((a, b) => a[4] - b[4]);
+    if (!acts.length) continue;
+    const fs = acts[0][2], slot = {}, won = {}, rel = {};
+    for (const [t, ch, sd, no, , w] of acts) {
+      const pos = sd === fs ? "F" : "S", k = t + pos + no;
+      slot[k] = ch; won[k] = w; rel[ch] = t + pos;
+    }
+    DIDX.set(g, { fs, slot, won, rel });
+    for (const p of g.p) if (p[5] !== "?") {
+      (rc[p[0]] ||= {})[p[5]] = (rc[p[0]][p[5]] || 0) + 1;
+      const pv = ((rcp[p[0]] ||= {})[g.v] ||= {}); pv[p[5]] = (pv[p[5]] || 0) + 1;
+    }
+  }
+  ROLEC = {}; FLEX = {};
+  for (const ch in rc) { const tot = Object.values(rc[ch]).reduce((a, b) => a + b, 0);
+    // A lane counts as a real flex if it's ≥8% of the champion's pro picks (min 3 games), or if in any
+    // single patch it was ≥25% of that patch's picks (min 3 games) — catches patch-specific flexes.
+    const lanes = new Set(Object.entries(rc[ch]).filter(([, n]) => n >= 3 && n >= .08 * tot).map(([r]) => r));
+    for (const pv of Object.values(rcp[ch] || {})) {
+      const pt = Object.values(pv).reduce((a, b) => a + b, 0);
+      for (const [r, n] of Object.entries(pv)) if (n >= 3 && n >= .25 * pt) lanes.add(r);
+    }
+    for (const r of FLEX_EXTRA[ch] || []) lanes.add(r);        // manual additions from flex_roles.json
+    FLEX[ch] = [...lanes].sort((a, b) => (rc[ch][b] || 0) - (rc[ch][a] || 0));
+    ROLEC[ch] =Object.entries(rc[ch]).filter(([, n]) => n >= .1 * tot).sort((a, b) => b[1] - a[1]).map(([r]) => r); }
+  ALLCH = [...new Set(GAMES.flatMap(g => [...g.p.map(p => p[0]), ...g.b.map(b => b[0])]))].sort();
+}
+// Roles a team has filled with its picks so far (greedy, most common role first).
+// Lanes a team has definitely filled: try every way its picks could split across distinct lanes (each champion
+// only in lanes it's really played in) and keep the lanes filled in all of them. Single-lane picks therefore claim
+// their lane first: Jhin + Taliyah (jungle/mid/bot) fills bot for sure, while jungle and mid both stay possible.
+function takenRoles(pos) {
+  const picks = DR.list.filter((ch, i) => ch && DORDER[i][0] === "p" && DORDER[i][1] === pos);
+  // Lanes per pick: its pro lanes, plus any lane where this team's scouted player for that lane plays it (2+ games).
+  const team = scoutTeams()[DR.pool[sideOfPos(pos)]];
+  const soloLane = (c, r) => (team?.players || []).some(p => (p.roles || [p.role]).includes(r) && +(p.champs?.[c]?.roles?.[r] || 0) >= 2);
+  const opts = picks.map(c => { const l = ROLES.filter(r => (ROLEC?.[c] || []).includes(r) || (FLEX?.[c] || []).includes(r) || soloLane(c, r)); return l.length ? l : ROLES; });
+  const sure = new Set(ROLES), used = new Set(); let any = false;
+  (function rec(i) {
+    if (i === opts.length) { any = true; for (const r of ROLES) if (!used.has(r)) sure.delete(r); return; }
+    for (const r of opts[i]) if (!used.has(r)) { used.add(r); rec(i + 1); used.delete(r); }
+  })(0);
+  if (any) return sure;
+  const taken = new Set();   // no valid split (e.g. two single-lane champions in one lane): first free lane each
+  picks.forEach(ch => { const r = (ROLEC[ch] || []).find(x => !taken.has(x)); if (r) taken.add(r); });
+  return taken;
+}
+function draftWeights(games, actor) {
+  // Similarity of each past game to the current draft, seen from the acting team's position.
+  const cur = DR.list.map((ch, i) => ch && [ch, DORDER[i][0] + (DORDER[i][1] === actor ? "A" : "E")]).filter(Boolean);
+  const out = [];
+  for (const g of games) {
+    const ix = DIDX.get(g); if (!ix) continue;
+    let s = 0, exact = 0;
+    for (const [ch, code] of cur) {
+      const r = ix.rel[ch]; if (!r) continue;
+      const rc = r[0] + (r[1] === actor ? "A" : "E");
+      if (rc === code) { s += 1; exact++; } else if (r[0] === "b" && code[0] === "b") s += .75; else s += .25;
+    }
+    out.push({ ix, w: 2 ** s * (ix.fs === DR.first ? 1.25 : 1), exact });
+  }
+  return { list: out, size: cur.length };
+}
+function slotSuggest(i, W, used, limit = 5) {
+  const [t, pos, no] = DORDER[i], key = t + pos + no, agg = {};
+  for (const { ix, w } of W.list) {
+    const ch = ix.slot[key]; if (!ch || used.has(ch)) continue;
+    const e = agg[ch] || (agg[ch] = { w: 0, n: 0, won: 0 }); e.w += w; e.n++; if (ix.won[key] != null) e.won += ix.won[key];
+  }
+  // Pocket picks: champions a scouted player plays a lot (≥3 ranked games) but pros haven't taken in
+  // this slot still enter as candidates, at half an average champion's weight before the pool boost.
+  const team = scoutTeams()[DR.pool[t === "p" ? sideOfPos(pos) : 1 - sideOfPos(pos)]];
+  if (team && DR.poolW) {
+    const vals = Object.values(agg), avg = vals.length ? vals.reduce((a, e) => a + e.w, 0) / vals.length : 1;
+    const takenNow = takenRoles(t === "p" ? pos : pos === "F" ? "S" : "F");   // bans: the enemy's filled lanes
+    for (const p of team.players || []) {
+      const free = (p.roles || [p.role]).filter(r => !takenNow.has(r));
+      if (!free.length) continue;
+      for (const [ch, e] of Object.entries(p.champs || {})) if (+e.n >= 3 && !used.has(ch) && !agg[ch]) agg[ch] = { w: avg / 2, n: 0, won: 0, prole: Object.keys(e.roles || {}).find(r => free.includes(r)) || free[0] };
+    }
+  }
+  const taken = t === "p" ? takenRoles(pos) : null;
+  // Bans target the enemy: skip champions whose every lane (incl. flexes) the enemy has already locked in.
+  const enemyTaken = t === "b" ? takenRoles(pos === "F" ? "S" : "F") : null;
+  // Picks lean on the picking team's pools; bans lean on the enemy's (ban what they're comfortable on).
+  const pside = t === "p" ? sideOfPos(pos) : 1 - sideOfPos(pos);
+  const rows = Object.entries(agg).map(([ch, e]) => {
+    if (enemyTaken?.size) {
+      const lanes = [...new Set([...(ROLEC[ch] || []), ...(FLEX[ch] || []), ...(e.prole ? [e.prole] : [])])];
+      if (lanes.length && lanes.every(r => enemyTaken.has(r))) return null;
+      e.banRole = lanes.find(r => !enemyTaken.has(r));
+    }
+    const roles = ROLEC[ch] || (e.prole ? [e.prole] : []), free = roles.find(r => !taken?.has(r));
+    const fit = !taken || !roles.length || free ? 1 : .1;
+    const role = taken ? (free || roles[0]) : e.banRole || roles[0];
+    const pf = t === "p" ? poolFor(pside, ch, role) : poolFor(pside, ch, null, enemyTaken || new Set());
+    return { ch, n: e.n, w: e.w, won: e.won, s: e.w * fit * poolFactor(pf), role: t === "b" && pf?.inLane ? pf.role : role, pf, pocket: !e.n };
+  }).filter(Boolean);
+  const tot = rows.reduce((a, r) => a + r.s, 0) || 1;
+  return rows.sort((a, b) => b.s - a.s).slice(0, limit).map(r => ({ ...r, share: 100 * r.s / tot }));
+}
+// ---- counter-picks: lane matchups + synergy with the countering team's locked picks ----
+let DCTX = null;
+function draftCtx(games) {
+  const M = {}, WI = {}, base = {};
+  for (const g of games) for (const p of g.p) {
+    bump(base, p[0], p[7]);
+    for (const q of g.p) {
+      if (q === p) continue;
+      if (q[1] === p[1]) bump(WI, p[0] + "|" + q[0], p[7]);
+      else if (q[5] === p[5] && p[5] !== "?") bump(M, p[0] + "|" + q[0] + "|" + p[5], p[7]);
+    }
+  }
+  // byTarget[t][role] = [[x, {n, w}]]: x's results against t when they met in that lane
+  const byTarget = {};
+  for (const k in M) { const [x, t, r] = k.split("|"); ((byTarget[t] ||= {})[r] ||= []).push([x, M[k]]); }
+  return { byTarget, WI, base, cache: {} };
+}
+function countersInto(T) {
+  if (DCTX.cache[T]) return DCTX.cache[T];
+  const used = dUsed();
+  const ti = DR.list.indexOf(T);
+  // The team that would answer T: the enemy of whoever drafted T (or of the team picking next).
+  const tPos = ti >= 0 ? DORDER[ti][1] : (DR.list.length < DORDER.length ? DORDER[DR.list.length][1] : "F");
+  const cPos = tPos === "F" ? "S" : "F";
+  const allies = DR.list.filter((c, i) => c && DORDER[i][0] === "p" && DORDER[i][1] === cPos);
+  const taken = takenRoles(cPos);
+  // Only the lanes T is really played in (several if it flexes), and only counters that are
+  // themselves real picks in that lane and whose lane the answering team hasn't filled yet.
+  const lanes = (FLEX[T] || []).length ? FLEX[T] : ROLEC[T] || [];
+  const best = {};
+  for (const r of lanes) {
+    if (taken.has(r)) continue;
+    for (const [x, e] of DCTX.byTarget[T]?.[r] || []) {
+      if (e.n < 3 || used.has(x) || x === T || shrunk(e.w, e.n) < .5) continue;   // must actually win the lane
+      if (!(ROLEC[x] || []).includes(r) && !(FLEX[x] || []).includes(r)) continue;  // x isn't a real pick in this lane
+      const b = DCTX.base[x], ov = shrunk(b.w, b.n);
+      const lane = 100 * (shrunk(e.w, e.n) - ov);
+      let sum = 0, m = 0;
+      for (const y of allies) { const s = DCTX.WI[x + "|" + y]; if (s && s.n >= 3) { sum += shrunk(s.w, s.n) - ov; m++; } }
+      const team = m ? 100 * sum / m : null;
+      const pf = poolFor(sideOfPos(cPos), x, r), pool = poolBonus(pf);
+      const row = { x, n: e.n, w: e.w, wr: 100 * e.w / e.n, lane, team, m, pf, pool, total: lane + (team || 0) + (pool || 0), role: r };
+      if (!best[x] || row.total > best[x].total) best[x] = row;
+    }
+  }
+  // Single-lane champs: top 5. Flex champs: top 3 per lane, so every lane they're played in is covered.
+  const all = Object.values(best).sort((a, b) => b.total - a.total);
+  const per = lanes.length > 1 ? 3 : 5;
+  const rows = lanes.flatMap(r => all.filter(x => x.role === r).slice(0, per));
+  // Lanes T is listed for but with too few pro lane games to rank counters.
+  const thin = lanes.filter(r => !taken.has(r) && !rows.some(x => x.role === r));
+  return (DCTX.cache[T] = { rows, best: all[0], allies, lanes, thin, filled: lanes.filter(r => taken.has(r)),
+    hasPool: !!scoutTeams()[DR.pool[sideOfPos(cPos)]] && DR.poolW > 0, poolTeam: DR.pool[sideOfPos(cPos)] });
+}
+const sgn = v => v == null ? "–" : (v > 0 ? "+" : "") + fmt(v, 1);
+const dcls = v => v == null ? "faint" : v > 0.5 ? "delta up" : v < -0.5 ? "delta down" : "delta";
+function counterCard(T) {
+  const { rows, allies, lanes, filled, thin, hasPool, poolTeam } = countersInto(T);
+  return `<div class="hd">${icon(T)}<div><b>Good into ${esc(T)}</b> ${lanes.map(r => `<span class="pill">${r}</span>`).join(" ")}
+      <div class="faint" style="font-size:11.5px">${lanes.length > 1 ? "Flex pick: counters for each lane it's played in" : `${ROLE_NAME[lanes[0]] || ""} laners only`}${allies.length ? ` · team fit with ${allies.map(esc).join(", ")}` : ""}${hasPool ? ` · pools: ${esc(poolTeam)}` : ""}</div></div></div>` +
+    (filled.length && filled.length === lanes.length ? `<div class="faint">The answering team has already filled ${filled.map(r => ROLE_NAME[r]).join(" and ")}, so there's no lane pick left to counter ${esc(T)}.</div>` : rows.length ? `<table><thead><tr><th class="l">Champion</th><th>Lane win</th><th title="Matchup win rate vs this champion's usual win rate">± Lane</th><th title="Win rate alongside your locked picks vs usual">± Team</th>${hasPool ? `<th title="Answering player's ranked comfort on this champion">Pool</th>` : ""}<th>Total</th></tr></thead><tbody>` +
+      rows.map((r, i) => (lanes.length > 1 && (!i || rows[i - 1].role !== r.role) ? `<tr><td colspan="${hasPool ? 6 : 5}" class="l" style="padding-top:8px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)">${ROLE_NAME[r.role]} ${esc(T)}</td></tr>` : "") + `<tr><td class="l"><span class="ch">${icon(r.x, "sm")}<b style="font-weight:600">${esc(r.x)}</b>${r.role ? `<span class="pill">${r.role}</span>` : ""}</span></td>
+        <td><span class="${wrClass(r.w, r.n)}">${fmt(r.wr, 0)}%</span> <span class="faint">${r.n}</span></td>
+        <td class="${dcls(r.lane)}">${sgn(r.lane)}</td><td class="${dcls(r.team)}">${r.team == null ? "–" : sgn(r.team)}</td>${hasPool ? `<td class="${dcls(r.pool)}" title="${esc(poolText(r.pf))}">${r.pf ? `${sgn(r.pool)} <span class="faint" style="font-size:11px">${r.pf.n ? `${r.pf.n}g` : r.pf.m ? "M" : "–"}</span>` : "–"}</td>` : ""}<td class="${dcls(r.total)}"><b>${sgn(r.total)}</b></td></tr>`).join("") + `</tbody></table>`
+      : `<div class="faint">No lane matchups with ≥3 games against ${esc(T)} among available champions</div>`) +
+    (rows.length && thin.length ? `<div class="faint" style="font-size:11.5px;margin-top:6px">No ranked counters for ${esc(T)} ${thin.map(r => ROLE_NAME[r]).join(" / ")} yet (fewer than 3 pro games in any matchup there).</div>` : "") +
+    `<div class="faint" style="font-size:11px;margin-top:8px">± in win-rate points, shrunk toward 50% (+5 phantom games). Lane = vs ${esc(T)} in the same role; Team = average with locked picks (≥3 games together).</div>`;
+}
+// ---- player pools (scout.py: Riot API ranked history + mastery) ----
+// Player lanes set by hand (Drafter → Roles), kept in this browser: {team: {riotId: ["SUP", ...]}}.
+// A player with lanes set only counts the solo-queue games they played in those lanes.
+let ROLE_OV = (() => { try { return JSON.parse(localStorage.getItem("draftprio.roles") || "{}"); } catch (e) { return {}; } })(), ST_CACHE = null;
+function setRoleOv(team, id, roles) {
+  const t = { ...(ROLE_OV[team] || {}) };
+  if (roles?.length) t[id] = ROLES.filter(r => roles.includes(r)); else delete t[id];
+  ROLE_OV = { ...ROLE_OV, [team]: t };
+  try { localStorage.setItem("draftprio.roles", JSON.stringify(ROLE_OV)); } catch (e) { }
+}
+function applyRoles(p, ov) {
+  if (!ov?.length) return { ...p, roles: p.role ? [p.role] : [] };
+  const champs = {}, mastery = {};
+  for (const [c, e] of Object.entries(p.champs || {})) {
+    const rr = e.roles || {}, n = Object.keys(rr).length ? ov.reduce((a, r) => a + (+rr[r] || 0), 0) : +e.n;
+    if (!n) continue;
+    const f = n / Math.max(1, +e.n);
+    champs[c] = { ...e, n, w: Math.round(+e.w * f), k: +e.k * f, d: +e.d * f, a: +e.a * f, roles: Object.fromEntries(ov.filter(r => rr[r]).map(r => [r, rr[r]])) };
+  }
+  for (const [c, m] of Object.entries(p.mastery || {})) {   // mastery has no lane: keep it only for champions played in their lanes
+    const lanes = [...(ROLEC?.[c] || []), ...(FLEX?.[c] || [])];
+    if (!lanes.length || lanes.some(r => ov.includes(r))) mastery[c] = m;
+  }
+  return { ...p, role: ov[0], roles: ov, champs, mastery, ov: true };
+}
+const scoutTeams = () => {
+  if (ST_CACHE && ST_CACHE.src === SCOUT && ST_CACHE.ov === ROLE_OV && ST_CACHE.rc === ROLEC) return ST_CACHE.t;
+  const t = {};
+  for (const [name, tm] of Object.entries(SCOUT?.teams || {})) t[name] = { ...tm, players: (tm.players || []).map(p => applyRoles(p, ROLE_OV[name]?.[p.riotId])) };
+  ST_CACHE = { src: SCOUT, ov: ROLE_OV, rc: ROLEC, t };
+  return t;
+};
+function renderRolePop() {
+  const pop = $("rolepop"); if (!pop) return;
+  const team = pop.dataset.team, raw = SCOUT?.teams?.[team];
+  if (!raw) { pop.remove(); return; }
+  const players = (raw.players || []).slice().sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+  pop.innerHTML = `<div class="rphead"><b>${esc(team)} · player lanes</b><button class="x" data-rpclose title="Close">×</button></div>
+    <div class="note">Select every lane each player plays (more than one is fine). Suggestions then only count their solo-queue games in those lanes, so a support who plays mid in solo queue won't make mid champions look like their pool.</div>
+    ${players.map(p => { const ov = ROLE_OV[team]?.[p.riotId], cur = ov || [p.role];
+      return `<div class="rprow"><div class="rpname"><b>${esc(String(p.riotId || "").split("#")[0])}</b><small>${ov ? "set by you" : `auto: ${esc(ROLE_NAME[p.role] || p.role || "?")} (most played in solo queue)`}</small></div>
+        <div class="rpbtns">${ROLES.map(r => `<button data-rprole="${r}" data-rpp="${esc(p.riotId)}" class="${cur.includes(r) ? "on" : ""}" title="${ROLE_NAME[r]}">${roleGlyph(r)}<span>${r === "BOT" ? "ADC" : ROLE_NAME[r]}</span></button>`).join("")}</div></div>`; }).join("")}
+    <div class="rpfoot"><button class="btn" data-rpreset ${Object.keys(ROLE_OV[team] || {}).length ? "" : "disabled"}>Use auto lanes</button></div>`;
+}
+function openRolePop(side, btn) {
+  $("rolepop")?.remove();
+  const pop = document.createElement("div"); pop.id = "rolepop"; pop.className = "card"; pop.dataset.team = DR.pool[side];
+  (document.querySelector(".viz-root") || document.body).appendChild(pop); renderRolePop();
+  const r = btn.getBoundingClientRect();
+  pop.style.top = `${r.bottom + 6}px`; pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`;
+}
+function loadScout() {
+  // Teams imported in this browser (Drafter → Import) are layered over the built-in scout file.
+  let local = null;
+  // With the local scout server, data/scout.json is the only source (so old imports can't shadow fresh scouts).
+  if (!LOCAL_SCOUT) try { local = JSON.parse(localStorage.getItem("draftprio.scout") || "null"); } catch (e) { }
+  SCOUT = { teams: { ...(SCOUT_BASE?.teams || {}), ...(local?.teams || {}) } };
+}
+function importScout(text) {
+  const d = JSON.parse(text);
+  if (!d || typeof d.teams !== "object") throw new Error("not a scout.json file");
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem("draftprio.scout") || "null"); } catch (e) { }
+  const merged = { teams: { ...(local?.teams || {}), ...d.teams } };
+  try { localStorage.setItem("draftprio.scout", JSON.stringify(merged)); } catch (e) { }
+  SCOUT = { teams: { ...(SCOUT_BASE?.teams || {}), ...merged.teams } };
+  return Object.keys(d.teams);
+}
+// The scouted player on `side` most relevant to `champ`: the one in its lane, else whoever plays it most.
+// The scouted player on `side` who'd actually play `champ`: only players whose lane (incl. lanes set under Roles)
+// is one the champion is played in and is still open (`taken` = lanes that team has already filled).
+function poolFor(side, champ, role, taken) {
+  const t = scoutTeams()[DR.pool[side]]; if (!t) return null;
+  let lanes = role ? [role] : [...new Set([...(ROLEC?.[champ] || []), ...(FLEX?.[champ] || [])])];
+  if (taken) lanes = lanes.filter(r => !taken.has(r));
+  let best = null;
+  for (const p of t.players || []) {
+    const pr = (p.roles || [p.role]).filter(r => r && !taken?.has(r)), lane = lanes.find(r => pr.includes(r));
+    const e = p.champs?.[champ], m = +(p.mastery?.[champ] || 0);
+    if (lanes.length ? !lane : (!pr.length || (!e && !m))) continue;
+    const n = +(e?.n || 0), w = +(e?.w || 0), score = n * 1e4 + m / 1000;
+    if (!best || score > best.score) best = { player: String(p.riotId || "").split("#")[0], role: lane || p.role, n, w, m, inLane: !!lane, score };
+  }
+  return best;
+}
+// Suggestion multiplier: games (plus a little for mastery) and shrunk solo-queue win rate on the champ.
+// The lane player not playing it at all is a mild penalty. Raised to the chosen weight (0 = off).
+function poolFactor(pf) {
+  if (!pf || !DR.poolW) return 1;
+  const games = pf.n + Math.min(10, pf.m / 50000);
+  const f = games ? (1 + .15 * Math.min(games, 20)) * (.6 + .8 * shrunk(pf.w, pf.n)) : pf.inLane ? .7 : 1;
+  return f ** DR.poolW;
+}
+// Win-rate points added to a counter-pick's total for the answering player's comfort on it.
+function poolBonus(pf) {
+  if (!pf || !DR.poolW) return null;
+  const b = pf.n ? 100 * (shrunk(pf.w, pf.n) - .5) + Math.min(6, pf.n * .4) : pf.m >= 50000 ? 2 : pf.inLane ? -4 : 0;
+  return b * DR.poolW;
+}
+function poolBar() {
+  const names = Object.keys(scoutTeams()).sort();
+  for (const s of [0, 1]) if (DR.pool[s] && !names.includes(DR.pool[s])) DR.pool[s] = "";
+  const sel = s => `<select id="dpool${s}" style="width:150px" title="${s ? "Red" : "Blue"} side's scouted team"><option value="">No player pool</option>${names.map(n => `<option value="${esc(n)}" ${n === DR.pool[s] ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+  let local = false; try { local = !!localStorage.getItem("draftprio.scout"); } catch (e) { }
+  const rb = s => DR.pool[s] ? `<button class="btn rolebtn ${Object.keys(ROLE_OV[DR.pool[s]] || {}).length ? "set" : ""}" data-droles="${s}" title="Set each ${esc(DR.pool[s])} player's lanes">Roles</button>` : "";
+  return `<span class="poolbar"><span class="flabel" style="margin:0">Player pools</span>
+    ${names.length ? `<span class="flabel" style="color:var(--blue-side)">Blue</span>${sel(0)}${rb(0)}<span class="flabel" style="color:var(--red-side)">Red</span>${sel(1)}${rb(1)}
+      <span class="flabel">Weight</span><select id="dpoolw" style="width:96px"><option value="0" ${DR.poolW === 0 ? "selected" : ""}>Off</option><option value="0.5" ${DR.poolW === .5 ? "selected" : ""}>Light</option><option value="1" ${DR.poolW === 1 ? "selected" : ""}>Strong</option></select>`
+      : `<span class="faint" data-tip="Run python scout.py &quot;&lt;op.gg multi-search link&gt;&quot; --team &quot;Name&quot;, then import data/scout.json here or rebuild.">none scouted</span>`}
+    ${LOCAL_SCOUT ? "" : `<label class="btn" style="display:inline-flex;align-items:center">Import scout.json<input type="file" id="scoutFile" accept=".json,application/json" hidden></label>`}
+    ${local && !LOCAL_SCOUT ? `<button class="btn" data-dclearscout title="Remove teams imported in this browser">Clear imported</button>` : ""}
+    ${DR.scoutMsg ? `<span class="faint" style="font-size:12px">${esc(DR.scoutMsg)}</span>` : ""}</span>`;
+}
+const poolText = pf => !pf ? "" : pf.n ? `${pf.player} · ${pf.n} game${pf.n === 1 ? "" : "s"} · ${fmt(pct(pf.w, pf.n), 0)}%` : pf.m ? `${pf.player} · ${Math.round(pf.m / 1000)}k mastery` : `${pf.player} · not in pool`;
+const poolTip = (pf, ch) => !pf ? "" : pf.n ? `Scouted solo queue: ${pf.player} played ${ch} in ${pf.n} of their recent ranked games, ${fmt(pct(pf.w, pf.n), 0)}% win`
+  : pf.m ? `Scouted solo queue: ${pf.player} hasn't played ${ch} recently but has ${pf.m.toLocaleString()} mastery points on it` : `Scouted solo queue: ${pf.player} hasn't played ${ch} recently`;
+// ---- series setup (drafter.lol-style): team names, Normal / Fearless / Ironman, best-of-1..5, pick mode, disabled champions ----
+const DMODES = {
+  normal: ["Normal", "Every game is drafted from the full champion pool."],
+  fearless: ["Fearless", "A champion picked in any game can't be picked again by either team for the rest of the series. Bans don't carry over."],
+  ironman: ["Ironman", "Picks and bans both carry over: anything picked or banned in an earlier game is unavailable for the rest of the series."],
+};
+Object.assign(DR, { setup: true, series: null, swap: 0, form: { n1: "", n2: "", mode: "normal", n: 1, pick: "default", disabled: new Set(), dq: "", open: false } });
+// Champion -> why it's unavailable this game (disabled at setup, or carried over from an earlier game).
+function seriesLocked() {
+  const m = new Map(), sr = DR.series; if (!sr) return m;
+  for (const c of sr.disabled) m.set(c, "Disabled for this series");
+  sr.games.forEach((g, gi) => g.list.forEach((c, i) => {
+    const t = DORDER[i][0];
+    if (c && !m.has(c) && (t === "p" ? sr.mode !== "normal" : sr.mode === "ironman"))
+      m.set(c, `${t === "p" ? "Picked" : "Banned"} in game ${gi + 1} (${DMODES[sr.mode][0]})`);
+  }));
+  return m;
+}
+// Series-ban strip: locked champions grouped by lane. Picks use the lane they were drafted into that game
+// (each team's picks fill distinct lanes); bans and disabled champions use their main pro lane.
+function seriesBanHtml() {
+  const sr = DR.series, lk = seriesLocked(); if (!sr || !lk.size) return "";
+  const lane = new Map();
+  sr.games.forEach(g => ["F", "S"].forEach(pos => { const taken = new Set();
+    g.list.forEach((c, i) => { const [t, p] = DORDER[i]; if (!c || t !== "p" || p !== pos) return;
+      const rs = ROLEC[c] || [], r = rs.find(x => !taken.has(x)) || rs[0]; if (r) { taken.add(r); if (!lane.has(c)) lane.set(c, r); } }); }));
+  const by = {}; for (const c of lk.keys()) (by[lane.get(c) || (ROLEC[c] || [])[0] || "?"] ||= []).push(c);
+  return `<div class="sban"><span class="flabel">Series ban</span>${[...ROLES, "?"].filter(r => by[r]).map(r => `<div class="sbg" data-tip="${esc(ROLE_NAME[r] || "Other")}">${r === "?" ? "" : roleGlyph(r)}<div class="sbi">${by[r].map(c => `<span data-tip="${esc(`${c}: ${lk.get(c)}`)}">${icon(c, "sm")}</span>`).join("")}</div></div>`).join("")}</div>`;
+}
+const dUsed = () => { const u = new Set(DR.list.filter(Boolean)); for (const c of seriesLocked().keys()) u.add(c); return u; };
+const CHEV = `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function renderSetup() {
+  const f = DR.form;
+  const seg = (k, opts) => `<div class="seg dsseg">${opts.map(([v, l]) => `<button data-dsk="${k}" data-dsv="${v}" class="${String(f[k]) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  $("v-drafter").innerHTML = `<div class="dsetup"><div class="card dsform">
+    <div class="dsgrid">
+      <label class="dsf"><span>Team 1 name</span><input id="dsn1" placeholder="Team 1" maxlength="30" value="${esc(f.n1)}"></label>
+      <label class="dsf"><span>Team 2 name</span><input id="dsn2" placeholder="Team 2" maxlength="30" value="${esc(f.n2)}"></label>
+      <div class="dsf"><span>Game mode</span>${seg("mode", Object.entries(DMODES).map(([k, v]) => [k, v[0]]))}</div>
+      <div class="dsf"><span>Number of games</span>${seg("n", [1, 2, 3, 4, 5].map(x => [x, x]))}</div>
+      <div class="dsf"><span>Pick mode</span>${seg("pick", [["default", "Default"], ["first", "First selection"]])}</div>
+      <div class="dsf"><span>More options</span><button class="dsdrop ${f.open ? "on" : ""}" id="dsdis"><span id="dsdislbl">Disabled champions${f.disabled.size ? ` (${f.disabled.size})` : ""}</span>${CHEV}</button></div>
+    </div>
+    ${f.open ? `<div class="dspanel"><div class="dsptools"><input id="dsq" placeholder="Search champions" value="${esc(f.dq)}"><span class="faint" id="dscount">${f.disabled.size ? `${f.disabled.size} disabled` : "Click champions to disable them for the whole series"}</span><button class="btn" data-dsclear ${f.disabled.size ? "" : "disabled"}>Clear</button></div><div class="cgrid dsgridc" id="dsgrid"></div></div>` : ""}
+    <div class="note dsnote"><b>${DMODES[f.mode][0]}:</b> ${DMODES[f.mode][1]}<br><b>${f.pick === "default" ? "Default" : "First selection"}:</b> ${f.pick === "default" ? "blue side drafts first every game." : "before each game, choose which side drafts first (the 2026 first-selection rule)."} Sides can be swapped between games.</div>
+  </div><button class="lockin dscreate" data-dcreate>Create draft</button></div>`;
+  $("dsn1").oninput = e => { f.n1 = e.target.value; };
+  $("dsn2").oninput = e => { f.n2 = e.target.value; };
+  if (f.open) { renderDisGrid(); $("dsq").oninput = e => { f.dq = e.target.value; renderDisGrid(); }; }
+}
+function renderDisGrid() {
+  const f = DR.form, q = norm(f.dq);
+  $("dsgrid").innerHTML = allChamps().filter(c => norm(c).includes(q)).map(c => `<button data-dsdis="${esc(c)}" class="${f.disabled.has(c) ? "off" : ""}" title="${esc(c)}">${icon(c)}<span class="cn">${esc(c)}</span></button>`).join("") || `<span class="faint">No champion matches</span>`;
+}
+function createSeries() {
+  const f = DR.form;
+  DR.series = { mode: f.mode, n: f.n, pick: f.pick, names: [f.n1.trim(), f.n2.trim()], disabled: new Set(f.disabled), games: [] };
+  Object.assign(DR, { setup: false, list: [], sel: "", q: "", hov: "", swap: 0, viewG: null });
+  if (f.pick === "default") DR.first = 0;
+  renderDrafter();
+}
+function draftPick(ch) {
+  if (DR.list.length >= DORDER.length) return;
+  if (ch && dUsed().has(ch)) return;
+  DR.list.push(ch); DR.q = ""; DR.sel = ""; DR.hov = ""; renderDrafter();
+}
+// Champion-select flow: click a portrait to select (previewed in the team's next slot), LOCK IN or double-click to confirm.
+const NONE = "__none__";   // "no ban" choice in the champion grid
+function nextInner(i) {
+  const [t, , no] = DORDER[i], c = DR.hov || DR.sel;
+  if (t === "b") return c === NONE ? `<span class="nonemark"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 18.4L18.4 5.6" stroke="currentColor" stroke-width="1.6"/></svg></span>` : c ? icon(c) : `B${no}`;
+  return `${c && splash(c) ? `<img class="spl" alt="" src="${esc(splash(c))}" onerror="this.remove()">` : ""}<span class="pkno">P${no}</span><b class="pkname">${esc(c)}</b>`;
+}
+function refreshNext() { const nx = $("dnext"); if (nx) { nx.innerHTML = nextInner(DR.list.length); nx.classList.toggle("has", !!(DR.hov || DR.sel)); } }
+document.addEventListener("mouseover", e => { const b = e.target.closest?.("#v-drafter [data-dpick]"); const h = b ? b.dataset.dpick : "";
+  if (h !== (DR.hov || "")) { DR.hov = h; refreshNext(); } });
+function setSel(c) {
+  DR.sel = c;
+  document.querySelectorAll("#v-drafter [data-dpick]").forEach(b => b.classList.toggle("sel", b.dataset.dpick === c));
+  refreshNext();
+  const lk = $("dlock"); if (lk) lk.disabled = !c;
+}
+// Game tabs: DR.viewG = index of the game being looked at (null = the live game). Finished games are read-only;
+// later games can't be opened until the earlier ones are drafted.
+const dRO = () => !!DR.series && DR.viewG != null && DR.viewG !== DR.series.games.length;
+function renderDrafter() {
+  draftIndex();
+  if (DR.setup || !DR.series) { renderSetup(); return; }
+  if (!dRO()) { DR.viewG = null; DR.ro = ""; renderDrafterBody(); return; }
+  const sr = DR.series, past = sr.games[DR.viewG], live = { list: DR.list, first: DR.first, swap: DR.swap, sel: DR.sel, hov: DR.hov };
+  const flip = past && past.swap !== DR.swap;
+  if (flip) DR.pool.reverse();
+  Object.assign(DR, past ? { list: past.list, first: past.first, swap: past.swap } : { list: [] }, { sel: "", hov: "", ro: past ? "past" : "future" });
+  try { renderDrafterBody(); } finally { Object.assign(DR, live, { ro: "" }); if (flip) DR.pool.reverse(); }
+}
+function renderDrafterBody() {
+  const games = filtered(), used = dUsed();
+  const nextI = DR.list.length, done = nextI >= DORDER.length;
+  const Wf = draftWeights(games, "F"), Ws = draftWeights(games, "S"), Wof = pos => pos === "F" ? Wf : Ws;
+  DCTX = draftCtx(games);
+  const cchip = T => { const top = countersInto(T).best;
+    return `<span class="cchip" data-ctr="${esc(T)}">${icon(T)}<span><b>${esc(T)}</b><small>${top ? `best into: ${esc(top.x)} <span class="${dcls(top.total)}">${sgn(top.total)}</span>` : "no matchup data"}</small></span></span>`; };
+  const nextPickI = DORDER.findIndex((d, i) => i >= nextI && d[0] === "p");
+  const pickOpts = nextPickI >= 0 ? slotSuggest(nextPickI, Wof(DORDER[nextPickI][1]), used) : [];
+  const sidePicks = side => DR.list.filter((c, i) => c && DORDER[i][0] === "p" && sideOfPos(DORDER[i][1]) === side);
+  const slotHtml = (i, ban) => {
+    const ch = DR.list[i], [t, pos, no] = DORDER[i];
+    if (!ban) {   // broadcast-style pick strip with splash art
+      const sc = sideOfPos(pos) ? "red" : "blue";
+      if (i < DR.list.length) { const src = ch ? splash(ch) : "";
+        return `<div class="dslot pk filled ${sc}" data-dslot="${i}" ${ch ? `data-ctr="${esc(ch)}"` : ""} data-tip="${esc(`${dLabel(DORDER[i])}: ${ch} · click to undo from here`)}">${src ? `<img class="spl" alt="" decoding="async" src="${esc(src)}" onerror="this.remove()">` : ""}<span class="pkno">P${no}</span><b class="pkname">${esc(ch || "")}</b></div>`; }
+      if (i === nextI) return `<div class="dslot pk ${sc} next ${DR.sel ? "has" : ""}" id="dnext">${nextInner(i)}</div>`;
+      return `<div class="dslot pk ${sc}"><span class="pkno">P${no}</span></div>`;
+    }
+    if (i < DR.list.length) return `<div class="dslot filled" data-dslot="${i}" ${ch && t === "p" ? `data-ctr="${esc(ch)}"` : ""} data-tip="${esc(`${dLabel(DORDER[i])}: ${ch || "no ban"} · click to undo from here`)}">${ch ? icon(ch, ban ? "" : "") : `<span class="faint">—</span>`}${ban ? "" : `<b>${esc(ch || "")}</b><span class="lbl" style="margin-left:auto">${t.toUpperCase()}${no}</span>`}</div>`;
+    if (ban && i === nextI) return `<div class="dslot next ${DR.sel ? "has" : ""}" id="dnext">${nextInner(i)}</div>`;
+    return `<div class="dslot ${i === nextI ? "next" : ""}">${ban ? `B${no}` : `<span class="lbl">P${no}</span>${i === nextI ? "Picking…" : ""}`}</div>`;
+  };
+  const tname = side => DR.series.names[side ^ DR.swap];
+  const team = side => {
+    const pos = DR.first === side ? "F" : "S";
+    const bans = DORDER.map((d, i) => [d, i]).filter(([d]) => d[0] === "b" && d[1] === pos).sort((a, b) => a[0][2] - b[0][2]);
+    const picks = DORDER.map((d, i) => [d, i]).filter(([d]) => d[0] === "p" && d[1] === pos).sort((a, b) => a[0][2] - b[0][2]);
+    return `<div class="card dteam ${side ? "red" : "blue"}"><div class="dteamhd"><span>${tname(side) ? esc(tname(side)) : `${side ? "Red" : "Blue"} side`}</span><small>${tname(side) ? `${side ? "Red" : "Blue"} side · ` : ""}${pos === "F" ? "First pick" : "Second pick"}${DR.pool[side] ? ` · ${esc(DR.pool[side])}` : ""}</small></div>
+      <div class="dbody"><div class="dbans">${bans.map(([, i]) => slotHtml(i, true)).join("")}</div>
+      <div class="dpicks">${picks.map(([, i]) => slotHtml(i, false)).join("")}</div></div></div>`;
+  };
+  // Scouted roster for a side: each player's role and most-played champions (ranked games, solo-queue win rate).
+  function rosterHtml(side) {
+    const t = scoutTeams()[DR.pool[side]]; if (!t) return "";
+    const players = (t.players || []).slice().sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+    return `<div class="roster"><div class="faint" style="font-size:11px;margin:12px 0 6px">${esc(DR.pool[side])} · ranked pools</div>` + players.map(p => {
+      const top = Object.entries(p.champs || {}).sort((a, b) => b[1].n - a[1].n).slice(0, 4);
+      return `<div class="rp"><span class="pill">${esc(p.role || "?")}</span><b>${esc(String(p.riotId || "").split("#")[0])}</b>
+        <div class="rc">${top.map(([ch, e]) => `<span data-tip="${esc(`${p.riotId}: ${ch} ${e.n} games · ${fmt(pct(e.w, e.n), 0)}% win · ${fmt((e.k + e.a) / Math.max(1, e.d), 1)} KDA`)}" class="${used.has(ch) ? "gone" : ""}">${icon(ch, "sm")}<small>${e.n}</small></span>`).join("")}</div></div>`;
+    }).join("") + `</div>`;
+  }
+  let center;
+  const sr = DR.series, gNo = sr.games.length + 1, locked = seriesLocked();
+  const liveNo = sr.games.length + 1;
+  if (DR.ro === "past") center = `<div class="card dsdone"><h3>Game ${DR.viewG + 1} draft</h3><div class="muted">This game is finished, so its draft is view-only.</div>
+      <button class="lockin" data-dtab="${sr.games.length}">Back to game ${liveNo}</button></div>`;
+  else if (DR.ro === "future") center = `<div class="card dsdone"><h3>Game ${DR.viewG + 1}</h3><div class="muted">Game ${liveNo} isn't completed yet. Finish drafting it before moving on to game ${DR.viewG + 1}.</div>
+      <button class="lockin" data-dtab="${sr.games.length}">Back to game ${liveNo}</button></div>`;
+  else if (done) { const last = gNo >= sr.n;
+    center = `<div class="card dsdone"><h3>Game ${gNo}${sr.n > 1 ? ` of ${sr.n}` : ""} draft complete</h3>
+      <div class="muted">${last ? (sr.n > 1 ? "That was the last game of the series." : "") : `Next up: game ${gNo + 1}.${sr.mode !== "normal" ? ` This game's ${sr.mode === "ironman" ? "picks and bans" : "picks"} will be locked for the rest of the series.` : ""}`} Click any slot to undo back to it.</div>
+      <button class="lockin" ${last ? "data-dnewseries>New series" : "data-dnextgame>Next game"}</button></div>`; }
+  else {
+    const d = DORDER[nextI], W = Wof(d[1]), sug = slotSuggest(nextI, W, used);
+    const half = Math.ceil(W.size / 2), close = W.size ? W.list.filter(x => x.exact >= half).length : W.list.length;
+    if (DR.sel && used.has(DR.sel)) DR.sel = "";
+    center = `<div class="card csel ${d[0] === "b" ? "isban" : ""}">
+      <div class="cshead"><div class="csphase">${dLabel(d)}</div></div>
+      ${seriesBanHtml()}
+      <div class="cssub csfilt">${W.size ? `${close.toLocaleString()} past games share ≥${half} of your ${W.size} drafted champions the same way` : `${games.length.toLocaleString()} games in the current filters`}</div>
+      ${sug.length ? `<div class="flabel csrecl">${d[0] === "b" ? "Most banned" : "Most picked"}</div><div class="sugg">${sug.map(r => `<div class="sg" data-dpick="${esc(r.ch)}" ${d[0] === "p" ? `data-ctr="${esc(r.ch)}"` : `data-tip="${esc(`${r.ch}: ${fmt(r.share)}% weighted share · ${r.n} games at this slot`)}"`}>${icon(r.ch, "lg")}<b>${esc(r.ch)}</b>
+        <div class="big">${fmt(r.share, 0)}%</div><small>${r.pocket ? "pocket pick · not taken here by pros" : `${r.n} games${d[0] === "p" ? ` · <span class="${wrClass(r.won, r.n)}">${fmt(pct(r.won, r.n), 0)}% win</span>` : ""}`}</small>${r.role ? `<small><span class="pill">${r.role}</span></small>` : ""}
+        ${r.pf && DR.poolW ? `<small class="poolln ${r.pf.n ? wrClass(r.pf.w, r.pf.n) : ""}" data-tip="${esc(poolTip(r.pf, r.ch))}">${esc(poolText(r.pf))}</small>` : ""}</div>`).join("")}</div>`
+        : `<div class="faint">No history for this slot in the current filters</div>`}
+      <div class="cstools"><div class="drolebar" id="drole">${[["", "All"], ["TOP", "Top"], ["JNG", "Jungle"], ["MID", "Mid"], ["BOT", "ADC"], ["SUP", "Support"]].map(([r, n]) => `<button data-drole="${r}" class="${DR.role === r ? "on" : ""}">${roleGlyph(r)}<span>${n}</span></button>`).join("")}</div>
+        <input id="dq" placeholder="Search (Enter locks in the first match)" value="${esc(DR.q)}"></div>
+      <div class="cgrid" id="cgrid"></div>
+      <div class="csfoot"><button class="lockin" id="dlock" data-dlock ${DR.sel ? "" : "disabled"}>${d[0] === "b" ? "Ban" : "Lock in"}</button>
+</div></div>`;
+  }
+  $("v-drafter").innerHTML = `
+    <div class="dtool">
+      ${sr.n > 1 ? `<div class="seg dgtabs">${Array.from({ length: sr.n }, (_, i) => `<button data-dtab="${i}" class="${i === (DR.viewG ?? sr.games.length) ? "on" : ""} ${i > sr.games.length ? "future" : i < sr.games.length ? "fin" : ""}">Game ${i + 1}</button>`).join("")}</div>` : ""}
+      <span class="dseries">${sr.n > 1 ? "" : "Single game · "}${DMODES[sr.mode][0]}${locked.size ? ` · <span class="dlocked" data-tip="${esc([...locked].map(([c, why]) => `${c}: ${why}`).join(" · "))}">${locked.size} locked</span>` : ""}</span>
+      ${sr.pick === "first" ? `<span class="flabel">First pick</span><div class="seg" id="dfirst"><button data-dfirst="0" class="${DR.first ? "" : "on"}" ${DR.list.length || DR.ro ? "disabled" : ""}>Blue</button><button data-dfirst="1" class="${DR.first ? "on" : ""}" ${DR.list.length || DR.ro ? "disabled" : ""}>Red</button></div>` : ""}
+      <button class="btn" data-dswap ${DR.list.length || DR.ro ? "disabled" : ""} title="Swap which team is on blue and red side">Swap sides</button>
+      <button class="btn" data-dundo ${(DR.list.length || sr.games.length) && !DR.ro ? "" : "disabled"}>Undo</button><button class="btn" data-dreset ${DR.list.length && !DR.ro ? "" : "disabled"}>Reset game</button><button class="btn" data-dnewseries>New series</button>
+      <span class="sep"></span>${poolBar()}
+      ${LOCAL_SCOUT ? `<button class="btn" id="scoutbtn">Scout from op.gg</button>` : ""}
+      <span class="dhelp" data-tip="How it works: every past game in the current filters is weighted by how many of your drafted champions it shares in the same relation (ally pick, enemy pick, ally ban, enemy ban); each match doubles its weight, plus a small bonus when the same side drafted first. Share = weighted frequency of each champion in that exact slot. Hover a locked-in pick for the best counter-picks into it.">?</span>
+    </div>
+    <div class="dboard">${team(0)}${center}${team(1)}</div>`;
+  if ($("scoutbtn")) $("scoutbtn").onclick = toggleScoutPop;
+  const wire = (id, f) => { const el = $(id); if (el) el.onchange = f; };
+  wire("dpool0", e => { DR.pool[0] = e.target.value; renderDrafter(); });
+  wire("dpool1", e => { DR.pool[1] = e.target.value; renderDrafter(); });
+  wire("dpoolw", e => { DR.poolW = +e.target.value; renderDrafter(); });
+  wire("scoutFile", e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => {
+    try { const names = importScout(t); if (!DR.pool[1] && names[0]) DR.pool[1] = names[0]; DR.scoutMsg = `Imported ${names.length} team${names.length === 1 ? "" : "s"}: ${names.join(", ")}`; }
+    catch (err) { DR.scoutMsg = `Couldn't import: ${err.message}`; }
+    renderDrafter(); }); });
+  if (!done && !DR.ro) { renderDraftGrid(); const q = $("dq");
+    $("drole").onclick = e => { const b = e.target.closest("[data-drole]"); if (!b) return; DR.role = b.dataset.drole;
+      $("drole").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderDraftGrid(); q.focus(); }; q.oninput = e => { DR.q = e.target.value; renderDraftGrid(); };
+    q.onkeydown = e => { if (e.key === "Enter") { const m = draftMatches()[0]; if (m) draftPick(m); } }; }
+}
+const draftMatches = () => { const used = dUsed(), q = norm(DR.q); return allChamps().filter(c => !used.has(c) && norm(c).includes(q) && champInLane(c, DR.role)); };
+// Role tabs: a champion is listed under every lane it's really played in (pro lanes ≥10%, flexes, flex_roles.json,
+// or ≥25% of a scouted player's ranked games on it).
+function champInLane(c, r) {
+  if (!r) return true;
+  if ((ROLEC[c] || []).includes(r) || (FLEX[c] || []).includes(r)) return true;
+  return Object.values(scoutTeams()).some(t => (t.players || []).some(p => { const e = (p.champs || {})[c]; return e && (e.roles || {})[r] >= Math.max(2, .25 * e.n); }));
+}
+// Riot's lane icons (from the client files, via CommunityDragon); bundled under img/pos/ on the website.
+const POS_FILE = { TOP: "top", JNG: "jungle", MID: "middle", BOT: "bottom", SUP: "utility" };
+const POS_URL = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-";
+const roleGlyph = r => r ? `<img class="rglyph" alt="" src="${SITE ? "img/pos/" : POS_URL}${POS_FILE[r]}.png" onerror="this.remove()">` : "";
+// Pro-drafted champions plus anything in a scouted player's pool.
+function allChamps() {
+  const extra = Object.values(scoutTeams()).flatMap(t => (t.players || []).flatMap(p => Object.keys(p.champs || {})));
+  return [...new Set([...ALLCH, ...extra])].sort();
+}
+function renderDraftGrid() {
+  const used = dUsed(), lk = seriesLocked(), q = norm(DR.q);
+  // Bans only, "All" lane only: a None tile to skip the ban.
+  const none = DORDER[DR.list.length]?.[0] === "b" && !DR.role && "none".includes(q)
+    ? `<button data-dpick="${NONE}" class="${DR.sel === NONE ? "sel" : ""}" title="No ban"><span class="ic nonetile"><svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 18.4L18.4 5.6" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="cn">None</span></button>` : "";
+  $("cgrid").innerHTML = none + allChamps().filter(c => norm(c).includes(q) && champInLane(c, DR.role)).map(c => `<button ${used.has(c) ? `disabled class="${lk.has(c) ? "locked" : ""}" title="${esc(lk.get(c) || "Already in this draft")}"` : `data-dpick="${esc(c)}"`} class="${c === DR.sel ? "sel" : ""}">${icon(c)}<span class="cn">${esc(c)}</span></button>`).join("") || `<span class="faint">No champion matches</span>`;
+}
+
+// ---------- champion drawer ----------
+const setHash = h => { if (SITE) return; try { history.replaceState(null, "", h || location.pathname); } catch (e) { } };
+function openChamp(name) { S.champ = name; setHash("#champ=" + encodeURIComponent(name)); renderDrawer(); }
+function closeChamp() { S.champ = ""; setHash("");$("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
+function renderDrawer() {
+  const c = CUR.C[S.champ];
+  if (!S.champ) return;
+  $("drawer").classList.add("on"); $("scrim").classList.add("on");
+  if (!c) { $("drawer").innerHTML = `<div class="dh"><h2>${esc(S.champ)}</h2><button class="x" data-close>×</button></div><div class="db"><div class="empty">Not drafted in the current filters</div></div>`; return; }
+  const rank = Object.values(CUR.C).sort((a, b) => b.prioScore - a.prioScore).findIndex(x => x.name === c.name) + 1;
+  const idx = ROWS.findIndex(x => x.name === c.name);
+  const kda = c.kdaN ? (c.k + c.a) / Math.max(1, c.d) : null;
+  const ph2 = c.picks - c.ph1, ph2w = c.wins - c.ph1w;
+  const bw = c.bestWindow;
+  const bans1 = Object.entries(c.banSlot).filter(([k]) => +k[1] <= 3).reduce((a, [, v]) => a + v, 0);
+  const advice = [
+    bw ? `Best pick window: <b>${bw.lbl}</b> — ${fmt(100 * bw.w / bw.n, 0)}% over ${bw.n} games.` : `Not enough picks in a single window yet.`,
+    (c.blind >= 3 && c.counter >= 3) ? `Blind ${fmt(pct(c.blindW, c.blind), 0)}% (${c.blind}) vs counter ${fmt(pct(c.counterW, c.counter), 0)}% (${c.counter}) → ${shrunk(c.blindW, c.blind) >= shrunk(c.counterW, c.counter) ? "<b>safe to blind</b>" : "<b>better held as a counter-pick</b>"}.` : "",
+    c.side[0].n >= 3 && c.side[1].n >= 3 ? `Stronger on <b>${shrunk(c.side[0].w, c.side[0].n) >= shrunk(c.side[1].w, c.side[1].n) ? "blue" : "red"} side</b> (${fmt(pct(c.side[0].w, c.side[0].n), 0)}% vs ${fmt(pct(c.side[1].w, c.side[1].n), 0)}%).` : "",
+    c.bans > c.picks ? `Banned more than picked (${c.bans} vs ${c.picks}); ${fmt(pct(bans1, c.bans), 0)}% of bans come in phase 1.` : "",
+  ].filter(Boolean).join(" ");
+
+  // trend by patch (all patches in the other filters, ignoring the patch filter)
+  const tg = filtered({ patch: "" }), ts = patchSeries(tg), tv = ts.P[c.name] || ts.patches.map(() => 0);
+  const tWin = ts.patches.map(v => { let n = 0, w = 0, lo = "", hi = ""; for (const g of tg) if (g.v === v) { if (!lo || g.d < lo) lo = g.d; if (g.d > hi) hi = g.d; for (const p of g.p) if (p[0] === c.name) { n++; w += p[7]; } } return [n, w, fmtRange(lo, hi)]; });
+  // scope & league comparison
+  const scopeRows = ["D", "I"].map(sc => { const r = compute(filtered({ scope: sc, league: "", tour: "" })); return [sc === "D" ? "Domestic" : "International", r.C[c.name], r.N]; });
+  const lgGames = filtered({ league: "", tour: "" }), lgs = [...new Set(lgGames.map(g => g.lg))];
+  const lgRows = lgs.map(lg => { const r = compute(lgGames.filter(g => g.lg === lg)); return [lg, r.C[c.name], r.N]; }).filter(([, x, n]) => n >= 10).sort((a, b) => (b[1]?.prioScore || 0) - (a[1]?.prioScore || 0));
+  const cmpTable = rows => `<table class="mini"><thead><tr><th class="l"></th><th>Games</th><th>Prio</th><th>Pres</th><th>Pick</th><th>Ban</th><th>Win</th><th>Avg pick</th></tr></thead><tbody>` +
+    rows.map(([l, x, n]) => `<tr><td class="l">${esc(l)}</td><td>${n}</td>` + (x ? `<td><b>${fmt(x.prioScore)}</b></td><td>${fmt(x.presence, 0)}%</td><td>${fmt(x.pickRate, 0)}%</td><td>${fmt(x.banRate, 0)}%</td><td class="${wrClass(x.wins, x.picks)}">${x.picks ? fmt(x.wr, 0) + "%" : "–"} <span class="faint">${x.picks}</span></td><td>${fmt(x.avgPick)}</td>` : `<td colspan="6" class="faint">not drafted</td>`) + "</tr>").join("") + "</tbody></table>";
+
+  const slotE = SLOTS.map(s => { const e = c.slot[s] || { n: 0, w: 0 }; return { label: s, v: e.n, n: e.n, w: e.w, color: sideColor(s) }; });
+  const wrE = SLOTS.map(s => { const e = c.slot[s] || { n: 0, w: 0 }; return { label: s, v: e.n ? 100 * e.w / e.n : 0, n: e.n, w: e.w, low: e.n < 3, color: sideColor(s) }; });
+  const banE = SLOTS.map(s => ({ label: s, v: c.banSlot[s] || 0, color: sideColor(s) }));
+  const phaseRow = `<div class="phase"><div style="flex:6;text-align:center">Phase 1</div><div style="flex:4;text-align:center">Phase 2</div></div>`;
+
+  $("drawer").innerHTML = `
+    <div class="dh">${icon(c.name, "lg")}
+      <div><h2>${esc(c.name)}</h2><div class="muted" style="margin-top:4px">${c.roleList.map(r => `<span class="pill">${ROLE_NAME[r]}</span>`).join(" ")} <span class="faint" style="margin-left:6px">#${rank} prio in current filters</span></div></div>
+      <button class="nav" data-step="-1" ${idx <= 0 ? "disabled" : ""} title="Previous (↑)">↑</button><button class="nav" data-step="1" ${idx < 0 || idx >= ROWS.length - 1 ? "disabled" : ""} title="Next (↓)">↓</button>
+      <button class="x" data-close title="Close (Esc)">×</button></div>
+    <div class="db">
+      <div class="kpis">
+        <div class="stat"><div class="l">Prio score</div><div class="v">${fmt(c.prioScore)}</div></div>
+        <div class="stat"><div class="l">Presence</div><div class="v">${fmt(c.presence, 0)}%</div><div class="s">${c.present} / ${CUR.N}</div></div>
+        <div class="stat"><div class="l">Pick · Ban</div><div class="v">${c.picks} · ${c.bans}</div><div class="s">${fmt(c.pickRate, 0)}% · ${fmt(c.banRate, 0)}%</div></div>
+        <div class="stat"><div class="l">Win rate</div><div class="v ${wrClass(c.wins, c.picks)}">${fmt(c.wr, 0)}%</div><div class="s">${c.wins}W ${c.picks - c.wins}L</div></div>
+        <div class="stat"><div class="l">Avg pick #</div><div class="v">${fmt(c.avgPick)}</div><div class="s">${fmt(c.ph1Rate, 0)}% in phase 1</div></div>
+        <div class="stat"><div class="l">KDA</div><div class="v">${fmt(kda, 2)}</div><div class="s">${c.kdaN ? `${fmt(c.k / c.kdaN)} / ${fmt(c.d / c.kdaN)} / ${fmt(c.a / c.kdaN)}` : ""}</div></div>
+      </div>
+      <div class="callout">${advice}</div>
+
+      <div class="card"><h3>Prio by patch</h3>
+        ${ts.patches.length ? lineChart(ts.patches, tv, ts.n, { tip: i => `Patch ${ts.patches[i]} (${tWin[i][2]}): prio ${fmt(tv[i])} · ${tWin[i][0]} picks${tWin[i][0] ? `, ${fmt(100 * tWin[i][1] / tWin[i][0], 0)}% win` : ""} · ${ts.n[i]} games` }) : `<div class="faint">No patch data</div>`}
+        <div class="note">Ignores the patch filter so the full trend is visible. Hover a point for picks and win rate.</div></div>
+
+      <div class="grid g2">
+        <div class="card"><h3>When it's picked</h3>
+          <div class="legend"><span><i style="background:var(--blue-side)"></i>Blue</span><span><i style="background:var(--red-side)"></i>Red</span></div>
+          ${vbars(slotE, { tip: e => `${e.label}: picked ${e.n}×`, showVal: e => e.n })}${phaseRow}</div>
+        <div class="card"><h3>Win rate by pick slot</h3>
+          <div class="legend"><span><i style="background:var(--ref)"></i>50% line</span><span class="faint">faded = under 3 games</span></div>
+          ${vbars(wrE, { max: 100, ref: 50, tip: e => e.n ? `${e.label}: ${fmt(100 * e.w / e.n)}% · ${e.w}W ${e.n - e.w}L` : `${e.label}: no games` })}${phaseRow}</div>
+      </div>
+
+      <div class="grid g2">
+        <div class="card"><h3>Win rate by situation</h3>${wrRows([
+          ["Blue side", c.side[0].w, c.side[0].n, "var(--blue-side)"], ["Red side", c.side[1].w, c.side[1].n, "var(--red-side)"],
+          ["Phase 1 pick", c.ph1w, c.ph1], ["Phase 2 pick", ph2w, ph2], ["Blind pick", c.blindW, c.blind], ["Counter-pick", c.counterW, c.counter]])}</div>
+        <div class="card"><h3>When it's banned</h3>
+          <div class="legend"><span>${c.bans} bans</span><span>${fmt(pct(c.banSide[0], c.bans), 0)}% by blue</span><span>${fmt(pct(bans1, c.bans), 0)}% phase 1</span></div>
+          ${vbars(banE, { tip: e => `${e.label} ban: ${e.v}×`, showVal: e => e.v })}
+          <div class="phase"><div style="flex:6;text-align:center">Phase 1 bans</div><div style="flex:4;text-align:center">Phase 2 bans</div></div></div>
+      </div>
+
+      <div class="card"><h3>Domestic vs international</h3>${cmpTable(scopeRows)}<div class="note">Same stage, patch and date filters; every league in each scope.</div></div>
+      ${lgRows.length > 1 ? `<div class="card"><h3>By league</h3>${cmpTable(lgRows)}<div class="note">Leagues with ≥10 games in the current scope.</div></div>` : ""}
+
+      <div class="grid g2">
+        <div class="card"><h3>Roles</h3>${wrRows(byCount(c.roles).map(([r, e]) => [ROLE_NAME[r] || r, e.w, e.n]))}</div>
+        <div class="card"><h3>Banned most by</h3>${c.bans ? `<table class="mini"><thead><tr><th class="l">Team</th><th>Bans</th><th>Share</th></tr></thead><tbody>${byCount(c.bannedBy).slice(0, 8).map(([k, e]) => `<tr><td class="l">${esc(k)}</td><td>${e.n}</td><td>${fmt(pct(e.n, c.bans), 0)}%</td></tr>`).join("")}</tbody></table>` : `<div class="faint">Never banned</div>`}</div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Players</h3>${entryTable(byCount(c.players), "Player")}</div>
+        <div class="card"><h3>Teams</h3>${entryTable(byCount(c.teams), "Team")}</div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Best teammates</h3>${entryTable(byShrunk(c.with, 3), "With", { champ: true, limit: 6 })}<div class="note">≥3 games together, ranked by shrunk win rate.</div></div>
+        <div class="card"><h3>Worst teammates</h3>${entryTable(byShrunk(c.with, 3).reverse(), "With", { champ: true, limit: 6 })}</div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Best lane matchups</h3>${entryTable(byShrunk(c.vs, 2), "Vs", { champ: true, limit: 6 })}<div class="note">Same-role opponent, ≥2 games.</div></div>
+        <div class="card"><h3>Worst lane matchups</h3>${entryTable(byShrunk(c.vs, 2).reverse(), "Vs", { champ: true, limit: 6 })}</div>
+      </div>
+    </div>`;
+  $("drawer").scrollTop = 0;
+}
+
+// ---------- wiring ----------
+// Drafter fits one screen: it sizes itself to the window minus the sticky top bar (whose height varies as filters wrap).
+const setTopH = () => document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px");
+window.addEventListener("resize", setTopH);
+function renderAll() {
+  const games = filtered();
+  CUR = compute(games); SER = patchSeries(games);
+  const d = games.map(g => g.d).filter(Boolean);
+  $("meta").textContent = `${games.length.toLocaleString()} games · ${fmtRange(d[0], d[d.length - 1])}`;
+  for (const v of ["overview", "champs", "matchups", "drafter", "teams"]) $("v-" + v).hidden = S.view !== v;
+  document.body.classList.toggle("drafting", S.view === "drafter"); $("q").hidden = S.view !== "champs"; $("minbox").hidden = !["overview", "champs"].includes(S.view); setTopH();
+  ({ overview: renderOverview, champs: renderChamps, matchups: renderMatchups, drafter: renderDrafter, teams: renderTeams })[S.view]();
+  if (S.champ) renderDrawer();
+}
+function fillSelects() {
+  const base = GAMES.filter(g => S.scope === "A" || g.sc === S.scope);
+  const lgs = [...new Set(base.map(g => g.lg))].sort();
+  if (!lgs.includes(S.league)) S.league = "";
+  $("league").innerHTML = `<option value="">All leagues</option>` + lgs.map(l => `<option ${l === S.league ? "selected" : ""}>${esc(l)}</option>`).join("");
+  const ts = [...new Set(base.filter(g => !S.league || g.lg === S.league).map(g => g.t))].sort();
+  if (!ts.includes(S.tour)) S.tour = "";
+  $("tour").innerHTML = `<option value="">All tournaments</option>` + ts.map(t => `<option ${t === S.tour ? "selected" : ""}>${esc(t)}</option>`).join("");
+  const ps = [...new Set(GAMES.map(g => g.v).filter(Boolean))].sort(patchCmp).reverse();
+  $("patch").innerHTML = `<option value="">All patches</option>` + ps.map(p => `<option ${p === S.patch ? "selected" : ""}>Patch ${esc(p)}</option>`).join("");
+  [...$("patch").options].forEach((o, i) => { o.value = i ? ps[i - 1] : ""; });
+  $("patch").value = S.patch;
+}
+function seg(id, key, after) {
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    S[key] = b.dataset.v; syncSegs(); after && after(); renderAll();
+  });
+}
+function syncSegs() {
+  for (const [id, key] of [["scope", "scope"], ["stage", "stage"], ["role", "role"], ["tabs", "view"]])
+    [...$(id).children].forEach(x => x.classList.toggle("on", x.dataset.v === S[key]));
+}
+seg("scope", "scope", fillSelects); seg("stage", "stage"); seg("role", "role"); seg("tabs", "view");
+$("league").onchange = e => { S.league = e.target.value; fillSelects(); renderAll(); };
+$("tour").onchange = e => { S.tour = e.target.value; renderAll(); };
+$("patch").onchange = e => { S.patch = e.target.value; renderAll(); };
+// Date range: presets relative to the newest game in the data, calendar months, or a custom range.
+function fillDates() {
+  const ds = GAMES.map(g => g.d).filter(Boolean).sort(), last = ds[ds.length - 1] || "";
+  const months = [...new Set(ds.map(d => d.slice(0, 7)))].reverse();
+  const opts = [["", "All dates"], ["d14", "Last 2 weeks"], ["d30", "Last 30 days"], ["d90", "Last 90 days"],
+    ...months.map(m => ["m" + m, `${MONTH[+m.slice(5) - 1]} ${m.slice(0, 4)}`]), ["custom", "Custom range…"]];
+  $("dates").innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  $("dates").value = S.dates;
+  $("dates").title = last ? `Newest game: ${fmtDate(last)}` : "Date range";
+  return last;
+}
+function applyDates() {
+  const last = fillDates(), v = S.dates;
+  if (v[0] === "d") { S.from = addDays(last, -(+v.slice(1)) + 1); S.to = ""; }
+  else if (v[0] === "m") { S.from = v.slice(1) + "-01"; S.to = v.slice(1) + "-31"; }
+  else if (v !== "custom") { S.from = S.to = ""; }
+  $("datebox").hidden = v !== "custom";
+  $("from").value = S.from; $("to").value = S.to;
+}
+$("dates").onchange = e => { S.dates = e.target.value; applyDates(); renderAll(); };
+$("from").onchange = e => { S.from = e.target.value; renderAll(); };
+$("to").onchange = e => { S.to = e.target.value; renderAll(); };
+$("minp").oninput = e => { S.minp = +e.target.value || 0; renderAll(); };
+$("q").oninput = e => { S.q = e.target.value; renderAll(); };
+$("reset").onclick = () => { const v = S.view; Object.assign(S, DEFAULTS, { view: v }); for (const id of ["from", "to", "q"]) $(id).value = ""; $("minp").value = 5; syncSegs(); fillSelects(); applyDates(); renderAll(); };
+document.addEventListener("dblclick", e => { if (dRO()) return; const dp = e.target.closest("[data-dpick]"); if (dp) draftPick(dp.dataset.dpick === NONE ? null : dp.dataset.dpick); });
+document.addEventListener("click", e => {
+  const th = e.target.closest("#v-champs thead th[data-k]");
+  if (th) { const k = th.dataset.k; S.dir = S.sort === k ? -S.dir : (["name", "mainRole", "avgPick"].includes(k) ? 1 : -1); S.sort = k; renderChamps(); return; }
+  if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeChamp(); return; }
+  const drl = e.target.closest("[data-droles]");
+  if (drl) { if ($("rolepop")?.dataset.team === DR.pool[+drl.dataset.droles]) $("rolepop").remove(); else openRolePop(+drl.dataset.droles, drl); return; }
+  const rpr = e.target.closest("[data-rprole]");
+  if (rpr) { const team = $("rolepop").dataset.team, id = rpr.dataset.rpp, raw = SCOUT.teams[team].players.find(x => x.riotId === id);
+    const cur = new Set(ROLE_OV[team]?.[id] || [raw.role]); cur.has(rpr.dataset.rprole) ? cur.delete(rpr.dataset.rprole) : cur.add(rpr.dataset.rprole);
+    setRoleOv(team, id, cur.size ? [...cur] : null); renderRolePop(); if (S.view === "drafter") renderDrafter(); return; }
+  if (e.target.closest("[data-rpreset]")) { const team = $("rolepop").dataset.team; ROLE_OV = { ...ROLE_OV }; delete ROLE_OV[team];
+    try { localStorage.setItem("draftprio.roles", JSON.stringify(ROLE_OV)); } catch (err) { } renderRolePop(); renderDrafter(); return; }
+  if (e.target.closest("[data-rpclose]") || ($("rolepop") && !e.target.closest("#rolepop"))) $("rolepop")?.remove();
+  const dsk = e.target.closest("[data-dsk]");
+  if (dsk) { DR.form[dsk.dataset.dsk] = dsk.dataset.dsk === "n" ? +dsk.dataset.dsv : dsk.dataset.dsv; renderSetup(); return; }
+  if (e.target.closest("#dsdis")) { DR.form.open = !DR.form.open; renderSetup(); return; }
+  const dsd = e.target.closest("[data-dsdis]");
+  if (dsd) { const c = dsd.dataset.dsdis, set = DR.form.disabled; set.has(c) ? set.delete(c) : set.add(c); dsd.classList.toggle("off", set.has(c));
+    $("dsdislbl").textContent = `Disabled champions${set.size ? ` (${set.size})` : ""}`; $("dscount").textContent = set.size ? `${set.size} disabled` : "Click champions to disable them for the whole series";
+    document.querySelector("[data-dsclear]").disabled = !set.size; return; }
+  const dtb = e.target.closest("[data-dtab]");
+  if (dtb) { const i = +dtb.dataset.dtab; DR.viewG = i === DR.series.games.length ? null : i; renderDrafter(); return; }
+  if (dRO() && e.target.closest("[data-dslot],[data-dundo],[data-dreset],[data-dswap],[data-dfirst],[data-dpick],[data-dlock]")) return;
+  if (e.target.closest("[data-dsclear]")) { DR.form.disabled.clear(); renderSetup(); return; }
+  if (e.target.closest("[data-dcreate]")) { createSeries(); return; }
+  if (e.target.closest("[data-dnewseries]")) { DR.setup = true; DR.viewG = null; renderDrafter(); return; }
+  if (e.target.closest("[data-dnextgame]")) { DR.series.games.push({ list: DR.list, first: DR.first, swap: DR.swap }); Object.assign(DR, { list: [], sel: "", q: "", hov: "", viewG: null }); renderDrafter(); return; }
+  if (e.target.closest("[data-dswap]")) { DR.swap ^= 1; DR.pool.reverse(); renderDrafter(); return; }
+  const dp = e.target.closest("[data-dpick]");
+  if (dp) { setSel(dp.dataset.dpick); return; }
+  if (e.target.closest("[data-dlock]")) { if (DR.sel) draftPick(DR.sel === NONE ? null : DR.sel); return; }
+  if (e.target.closest("[data-dundo]")) {
+    if (!DR.list.length && DR.series?.games.length) {   // back into the previous (finished) game
+      const g = DR.series.games.pop(); if (g.swap !== DR.swap) DR.pool.reverse();
+      Object.assign(DR, { list: g.list, first: g.first, swap: g.swap });
+    } else DR.list.pop();
+    renderDrafter(); return; }
+  if (e.target.closest("[data-dreset]")) { DR.list = []; renderDrafter(); return; }
+  const ds = e.target.closest("[data-dslot]");
+  if (ds) { DR.list = DR.list.slice(0, +ds.dataset.dslot); renderDrafter(); return; }
+  if (e.target.closest("[data-dclearscout]")) { try { localStorage.removeItem("draftprio.scout"); } catch (err) { } loadScout(); DR.scoutMsg = "Cleared teams imported in this browser"; renderDrafter(); return; }
+  const df = e.target.closest("[data-dfirst]");
+  if (df) { DR.first = +df.dataset.dfirst; renderDrafter(); return; }
+  const op = e.target.closest("[data-opp]");
+  if (op) { S.opp = op.dataset.opp; renderMatchups(); return; }
+  const pr = e.target.closest("[data-pair]");
+  if (pr) { const [a, b] = pr.dataset.pair.split("|"); S.mchamp = a; S.opp = b; renderMatchups(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  const st = e.target.closest("[data-step]");
+  if (st) { const i = ROWS.findIndex(x => x.name === S.champ) + +st.dataset.step; if (ROWS[i]) openChamp(ROWS[i].name); return; }
+  const ch = e.target.closest("[data-champ]");
+  if (ch) openChamp(ch.dataset.champ);
+});
+document.addEventListener("keydown", e => {
+  if (!S.champ || /input|select/i.test(document.activeElement?.tagName)) return;
+  if (e.key === "Escape") closeChamp();
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const i = ROWS.findIndex(x => x.name === S.champ) + (e.key === "ArrowDown" ? 1 : -1); if (ROWS[i]) openChamp(ROWS[i].name); }
+});
+const tip = $("tip");
+const ctip = $("ctip");
+document.addEventListener("mousemove", e => {
+  const c = e.target.closest("[data-ctr]");
+  if (c && DCTX && S.view === "drafter") {
+    tip.style.display = "none";
+    if (DCTX.shown !== c.dataset.ctr) { ctip.innerHTML = counterCard(c.dataset.ctr); DCTX.shown = c.dataset.ctr; }
+    ctip.style.display = "block";
+    const x = e.clientX + 16 + ctip.offsetWidth > innerWidth - 8 ? e.clientX - ctip.offsetWidth - 16 : e.clientX + 16;
+    ctip.style.left = Math.max(8, x) + "px";
+    ctip.style.top = Math.max(8, Math.min(innerHeight - ctip.offsetHeight - 8, e.clientY + 16)) + "px";
+    return;
+  }
+  ctip.style.display = "none"; if (DCTX) DCTX.shown = null;
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14) + "px";
+  tip.style.top = Math.min(innerHeight - tip.offsetHeight - 8, e.clientY + 16) + "px";
+});
+// ---------- op.gg paste box (local server only) ----------
+let SC_POLL = null;
+function seasonStart() {   // first pro game of the newest season year in the data (Jan 8 for 2026)
+  const ds = GAMES.map(g => g.d).filter(Boolean).sort(), y = (ds[ds.length - 1] || "").slice(0, 4);
+  return ds.find(d => d.startsWith(y)) || `${y}-01-01`;
+}
+function toggleScoutPop() {
+  let el = $("scoutpop");
+  if (el && !el.hidden) { el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement("div"); el.id = "scoutpop"; el.className = "card";
+    el.innerHTML = `<div class="sph"><b>Scout a team from op.gg</b><button class="x" data-scclose title="Close">×</button></div>
+      <input id="sclink" placeholder="Paste an op.gg multi-search link">
+      <div class="sprow"><input id="scteam" placeholder="Team name (e.g. AAK)">
+        <select id="sccount"><option value="30">Last 30 games each</option><option value="100">Last 100 games each</option><option value="season">Whole season (since ${fmtDate(seasonStart())})</option></select>
+        <button class="btn" id="scgo">Scout</button></div>
+      <div class="spbar"><i id="scbar"></i></div><div class="faint" id="scmsg">Uses the Riot API key in .env. About 100 games every 2 minutes; games already downloaded are reused.</div>`;
+    document.querySelector(".viz-root").appendChild(el);
+    el.querySelector("[data-scclose]").onclick = () => { el.hidden = true; };
+    $("scgo").onclick = startScout;
+    $("sclink").onkeydown = e => { if (e.key === "Enter") startScout(); };
+  }
+  const b = $("scoutbtn").getBoundingClientRect();
+  el.style.top = `${b.bottom + 8}px`; el.style.left = `${Math.max(12, Math.min(b.left, innerWidth - 560))}px`;
+  el.hidden = false; $("sclink").focus();
+  pollScout();
+}
+async function startScout() {
+  const link = $("sclink").value.trim(), c = $("sccount").value;
+  if (!link) { $("scmsg").textContent = "Paste an op.gg multi-search link first."; return; }
+  const body = { link, team: $("scteam").value.trim(), count: c === "season" ? 3000 : +c, since: c === "season" ? seasonStart() : null };
+  try {
+    const r = await fetch("/api/scout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) { $("scmsg").textContent = j.error || "Couldn't start"; return; }
+  } catch (e) { $("scmsg").textContent = "The local scout server isn't running. Start it with: python scout_server.py"; return; }
+  pollScout();
+}
+async function pollScout() {
+  clearTimeout(SC_POLL);
+  let j; try { j = await (await fetch("/api/job")).json(); } catch (e) { return; }
+  const msg = $("scmsg"), bar = $("scbar"), go = $("scgo");
+  if (!msg) return;
+  if (j.state === "running") {
+    go.disabled = true;
+    const pf = j.players ? ((j.playerNo - 1) + (j.total ? j.done / j.total : 0)) / j.players : 0;
+    bar.style.width = `${Math.round(100 * pf)}%`;
+    msg.textContent = j.player ? `${j.player.split("#")[0]} (${j.playerNo} of ${j.players}): ${j.total ? `${j.done} / ${j.total} games` : "finding games…"}` : "Starting…";
+    SC_POLL = setTimeout(pollScout, 1000);
+  } else if (j.state === "done") {
+    go.disabled = false; bar.style.width = "100%";
+    SCOUT_BASE = await (await fetch("/api/scout")).json(); loadScout();
+    const side = !DR.pool[1] || DR.pool[1] === j.team ? 1 : !DR.pool[0] ? 0 : 1;
+    if (!DR.pool.includes(j.team)) DR.pool[side] = j.team;
+    msg.textContent = `Scouted ${j.team}. It's in the Blue/Red player-pool menus${DR.pool.includes(j.team) ? ` (set as ${DR.pool[0] === j.team ? "Blue" : "Red"})` : ""}.${(j.notes || []).filter(n => /not found|skipped/.test(n)).map(n => " " + n).join("")}`;
+    renderDrafter();
+  } else if (j.state === "error") {
+    go.disabled = false; bar.style.width = "0";
+    msg.textContent = j.error;
+  } else { go.disabled = false; }
+}
+function boot() {
+  loadScout();
+  if (LOCAL_SCOUT) fetch("/api/scout").then(r => r.json()).then(d => { SCOUT_BASE = d; loadScout(); if (S.view === "drafter") renderDrafter(); }).catch(() => { });
+  try { S.champ = decodeURIComponent((location.hash.match(/champ=([^&]+)/) || [])[1] || ""); } catch (e) { S.champ = ""; }
+  fillSelects(); applyDates(); syncSegs(); renderAll();
+}
+if (SITE) {
+  $("v-champs").innerHTML = `<div class="empty">Loading match data…</div>`;
+  Promise.all([fetch("data.json").then(r => r.json()), fetch("dd.json").then(r => r.json()).catch(() => null)]).then(([d, dd]) => {
+    GAMES = d.games; ITEM_TABLE = d.items; RUNE_TABLE = d.runes || []; TEAMS = d.teams || {}; FLEX_EXTRA = d.flex || {}; SCOUT_BASE = d.scout || null;
+    if (dd) { ICON = { v: dd.v, ids: {}, sp: dd.champ }; ITEMDD = dd.item; ITEM_INFO = null;
+      RUNEDD = Object.fromEntries(Object.entries(dd.rune || {}).map(([k, r]) => [k, { ...r, img: `img/${r.img}` }]));
+      SPELLDD = Object.fromEntries(Object.entries(dd.spell || {}).map(([k, f]) => [k, `img/${f}`])); }
+    boot();
+  }).catch(e => { $("v-champs").innerHTML = `<div class="empty">Couldn't load data.json</div>`; });
+} else boot();
+</script>
+</body>
+</html>

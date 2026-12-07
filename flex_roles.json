@@ -1,0 +1,4 @@
+{
+  "_note": "Extra lanes the drafter treats as real flexes for counter-picks, on top of what pro games show. Lanes: TOP, JNG, MID, BOT, SUP. Rebuild with: python build.py",
+  "Poppy": ["TOP", "JNG", "SUP"]
+}
