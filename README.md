@@ -2,6 +2,8 @@
 
 Champion prio and draft-timing stats from GRID's Riot Open Access API.
 
+**Live site:** https://claude.ai/artifact/RuPiREaBkPFtmBPUq7yDcG
+
 ## Setup
 Create `.env` (git-ignored) with your key from portal.grid.gg → API Keys:
 ```
