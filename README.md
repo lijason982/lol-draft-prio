@@ -43,6 +43,11 @@ so you can check the split.
    button in the Drafter: paste the link, name the team, pick how many games, and the team appears in the player-pool
    menus when it's done. It listens only on 127.0.0.1 and uses the same key from `.env`. (Not available on the
    published website, which can't call Riot's API; use Import scout.json there.)
+   **Roster sheet:** in the same box, choose *Roster sheet* and paste rows copied from Excel or Google Sheets
+   (with a header row: Main Account, Multi, Top, Jungle, Mid, ADC, Support; values Main Role / Secondary Role / No).
+   Tick a team's players and scout: every account in a player's op.gg link is merged into one pool, and their lanes
+   come from the sheet (Main Role lanes; a lane nobody on the team mains goes to whoever lists it as Secondary).
+   The pasted sheet stays in that browser only.
    For a whole season, like op.gg's default view: `--since 2026-01-08 --count 3000`. Check sizes first with `--ids-only`
    (no downloads). A development key allows about 100 matches per 2 minutes; downloaded matches are cached in
    `data/riot_matches/`, so later refreshes only fetch new games.

@@ -19,6 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -74,9 +75,14 @@ def riot(host: str, path: str, key: str, tries: int = 6):
 
 
 def parse_link(link: str) -> tuple[str, list[str]]:
-    """Region and Riot IDs from an op.gg multi-search URL (or a plain 'region: Name#TAG, ...' list)."""
-    u = urllib.parse.urlparse(link)
+    """Region and Riot IDs from an op.gg multi-search URL, a single-player op.gg URL
+    (op.gg/lol/summoners/na/Name-TAG), or a plain 'Name#TAG, ...' list."""
+    u = urllib.parse.urlparse(link.strip())
     region = None
+    m = re.search(r"/summoners/([a-z]+)/([^/?#]+)", u.path, re.I)
+    if m and "-" in m.group(2):
+        nm, tag = urllib.parse.unquote(m.group(2)).rsplit("-", 1)
+        return m.group(1).lower(), [f"{nm.strip()}#{tag.strip()}"]
     m = re.search(r"/multisearch/([a-z]+)", u.path, re.I)
     if m:
         region = m.group(1).lower()
@@ -112,20 +118,36 @@ def match_ids(regional: str, puuid: str, key: str, queue: int, count: int, since
 
 
 def scout_player(riot_id: str, reg: tuple, key: str, count: int, queues: list[int], by_id: dict, by_key: dict,
-                 since: int | None = None, progress=None) -> dict:
+                 since: int | None = None, progress=None, alts: list[str] | None = None, note=None) -> dict:
+    """One player's pool. `alts` are more accounts of the same player (smurfs): their games are merged in,
+    taking up to `count` matches per queue in total, spread evenly across the accounts."""
     platform, regional, acct = reg
-    if "#" not in riot_id:
-        print(f"  {riot_id}: no #tag in the link, skipped (op.gg links need Name#TAG)")
+    note = note or (lambda m: print(f"  {m}"))
+    accounts, seen = [], set()
+    for rid in [riot_id, *(alts or [])]:
+        k = re.sub(r"\s+", "", rid).lower()
+        if k and k not in seen:
+            seen.add(k); accounts.append(rid.strip())
+    puuids = []
+    for rid in accounts:
+        if "#" not in rid:
+            note(f"{rid}: no #tag, skipped (op.gg links need Name#TAG)"); continue
+        name, tag = rid.rsplit("#", 1)
+        acc = riot(acct, f"/riot/account/v1/accounts/by-riot-id/{urllib.parse.quote(name.strip())}/{urllib.parse.quote(tag.strip())}", key)
+        if acc:
+            puuids.append(acc["puuid"])
+        else:
+            note(f"{rid}: Riot ID not found")
+    if not puuids:
         return None
-    name, tag = riot_id.rsplit("#", 1)
-    acc = riot(acct, f"/riot/account/v1/accounts/by-riot-id/{urllib.parse.quote(name)}/{urllib.parse.quote(tag)}", key)
-    if not acc:
-        print(f"  {riot_id}: Riot ID not found")
-        return None
-    puuid = acc["puuid"]
-    ids = []
+    ids, owner = [], {}
     for q in queues:
-        ids += match_ids(regional, puuid, key, q, count, since)
+        per = [match_ids(regional, pu, key, q, count, since) for pu in puuids]
+        merged = [m for row in zip_longest(*per) for m in row if m]   # newest of each account first, interleaved
+        for pu, lst in zip(puuids, per):
+            for m in lst:
+                owner.setdefault(m, set()).add(pu)
+        ids += list(dict.fromkeys(merged))[:count]
     champs, roles = {}, Counter()
     CACHE.mkdir(parents=True, exist_ok=True)
     for i, mid in enumerate(ids, 1):
@@ -141,7 +163,7 @@ def scout_player(riot_id: str, reg: tuple, key: str, count: int, queues: list[in
                           "participants": [{k: p.get(k) for k in ("puuid", "championName", "teamPosition", "win", "kills", "deaths", "assists")}
                                            for p in m["info"]["participants"]]}}
             f.write_text(json.dumps(m))
-        me = next((p for p in m["info"]["participants"] if p["puuid"] == puuid), None)
+        me = next((p for p in m["info"]["participants"] if p["puuid"] in owner.get(mid, ())), None)
         if not me:
             continue
         champ = by_id.get(me["championName"], me["championName"])
@@ -156,12 +178,17 @@ def scout_player(riot_id: str, reg: tuple, key: str, count: int, queues: list[in
         if progress:
             progress(i, len(ids))
     mastery = {}
-    for mm in riot(platform, f"/lol/champion-mastery/v4/champion-masteries/by-puuid/{puuid}/top?count=20", key) or []:
-        mastery[by_key.get(mm["championId"], str(mm["championId"]))] = mm["championPoints"]
+    for pu in puuids:   # mastery adds up across accounts
+        for mm in riot(platform, f"/lol/champion-mastery/v4/champion-masteries/by-puuid/{pu}/top?count=20", key) or []:
+            c = by_key.get(mm["championId"], str(mm["championId"]))
+            mastery[c] = mastery.get(c, 0) + mm["championPoints"]
     games = sum(e["n"] for e in champs.values())
     main = roles.most_common(1)[0][0] if roles else ""
-    print(f"  {riot_id}: {games} ranked games, {len(champs)} champions, main role {main or '?'}")
-    return {"riotId": riot_id, "role": main, "games": games, "champs": champs, "mastery": mastery}
+    print(f"  {riot_id}: {games} ranked games on {len(puuids)} account{'s' * (len(puuids) > 1)}, {len(champs)} champions, main role {main or '?'}")
+    out = {"riotId": riot_id, "role": main, "games": games, "champs": champs, "mastery": mastery}
+    if len(accounts) > 1:
+        out["accounts"] = accounts
+    return out
 
 
 def load_store() -> dict:
@@ -191,21 +218,65 @@ def run_scout(link: str, team: str | None = None, region: str | None = None, cou
     for k, n in enumerate(names, 1):
         if on_player:
             on_player(k, len(names), n)
-        p = scout_player(n, REGIONS[region], key, count, list(queues), by_id, by_key, since_ts, progress=on_match)
+        p = scout_player(n, REGIONS[region], key, count, list(queues), by_id, by_key, since_ts, progress=on_match, note=note)
         if p:
             players.append(p)
-        elif "#" not in n:
-            note(f"{n}: no #tag, skipped (op.gg links need Name#TAG)")
-        else:
-            note(f"{n}: Riot ID not found")
     if not players:
         raise ValueError("None of the players in the link were found")
+    return save_team(team, region, players)
+
+
+def save_team(team: str | None, region: str, players: list[dict]) -> str:
     team = (team or "").strip() or players[0]["riotId"].split("#")[0] + "'s team"
     store = load_store()   # re-read so a scout that finished meanwhile isn't overwritten
     store["teams"][team] = {"region": region, "fetched": time.strftime("%Y-%m-%d"), "players": players}
     DATA.mkdir(exist_ok=True)
     SCOUT.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
     return team
+
+
+LANES = ("TOP", "JNG", "MID", "BOT", "SUP")
+
+
+def run_scout_roster(roster: list[dict], team: str | None = None, count: int = 30, queues=(420,), since: str | None = None,
+                     on_player=None, on_match=None, on_note=None) -> str:
+    """Scout players picked from a pasted roster sheet. Each entry: {"name": main Riot ID, "links": [op.gg links
+    with all their accounts], "lanes": ["TOP", ...]}. A player's accounts are merged into one pool, and their lanes
+    (from the sheet) are saved with them, so the drafter uses those instead of guessing from solo queue."""
+    note = on_note or (lambda m: print(m, flush=True))
+    region, todo = None, []
+    for r in roster:
+        accts, main = [], str(r.get("name") or "").strip()
+        for link in r.get("links") or []:
+            rg, names = parse_link(str(link))
+            region = region or rg
+            accts += names
+        main = main if "#" in main else (accts[0] if accts else main)
+        if not main:
+            continue
+        todo.append((main, accts, [x for x in LANES if x in (r.get("lanes") or [])]))
+    region = (region or "na").lower()
+    if region not in REGIONS:
+        raise ValueError(f"Unknown region '{region}' in the links. Supported: {', '.join(REGIONS)}")
+    if not todo:
+        raise ValueError("No players with a Riot ID were picked")
+    key = api_key()
+    by_id, by_key = champ_names()
+    since_ts = int(time.mktime(time.strptime(since, "%Y-%m-%d"))) if since else None
+    note(f"Scouting {len(todo)} players on {region.upper()} (up to {count} games each across their accounts)...")
+    players = []
+    for k, (main, accts, lanes) in enumerate(todo, 1):
+        if on_player:
+            on_player(k, len(todo), main)
+        p = scout_player(main, REGIONS[region], key, count, list(queues), by_id, by_key, since_ts, progress=on_match,
+                         alts=accts, note=note)
+        if p:
+            if lanes:
+                p["lanes"] = lanes
+            players.append(p)
+    if not players:
+        raise ValueError("None of the picked players' accounts were found")
+    return save_team(team, region, players)
 
 
 def main():

@@ -23,7 +23,7 @@ JOB = {"state": "idle"}           # the one scouting job that can run at a time
 LOCK = threading.Lock()
 
 
-def run_job(link: str, team: str, count: int, since: str | None) -> None:
+def run_job(link: str, team: str, count: int, since: str | None, roster: list | None = None) -> None:
     def on_player(k, n, name):
         with LOCK:
             JOB.update(player=name, playerNo=k, players=n, done=0, total=0)
@@ -37,7 +37,10 @@ def run_job(link: str, team: str, count: int, since: str | None) -> None:
             JOB.setdefault("notes", []).append(msg)
 
     try:
-        name = scout.run_scout(link, team or None, None, count, (420,), since, on_player, on_match, on_note)
+        if roster:
+            name = scout.run_scout_roster(roster, team or None, count, (420,), since, on_player, on_match, on_note)
+        else:
+            name = scout.run_scout(link, team or None, None, count, (420,), since, on_player, on_match, on_note)
         with LOCK:
             JOB.update(state="done", team=name)
     except SystemExit as e:          # api_key()/riot() exit with a message for key problems
@@ -102,16 +105,21 @@ class Handler(BaseHTTPRequestHandler):
             since = body.get("since") or None
             if since is not None and not (isinstance(since, str) and len(since) == 10):
                 raise ValueError("bad date")
-        except (ValueError, TypeError):
+            roster = None
+            if body.get("roster") is not None:   # players picked from a pasted roster sheet
+                roster = [{"name": str(r.get("name") or "")[:60],
+                           "links": [str(x)[:2000] for x in (r.get("links") or [])][:5],
+                           "lanes": [str(x) for x in (r.get("lanes") or [])][:5]} for r in body["roster"][:10]]
+        except (ValueError, TypeError, AttributeError):
             return self._json({"error": "Bad request"}, 400)
-        if not link:
+        if not link and not roster:
             return self._json({"error": "Paste an op.gg multi-search link"}, 400)
         with LOCK:
             if JOB.get("state") == "running":
                 return self._json({"error": "A scout is already running"}, 409)
             JOB.clear()
             JOB.update(state="running", team=team, done=0, total=0, notes=[])
-        threading.Thread(target=run_job, args=(link, team, count, since), daemon=True).start()
+        threading.Thread(target=run_job, args=(link, team, count, since, roster), daemon=True).start()
         self._json({"ok": True})
 
 

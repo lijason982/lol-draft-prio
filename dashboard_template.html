@@ -405,6 +405,18 @@ body.drafting .csel .sg > small:not(.poolln) { grid-column: 1 / -1; margin-top: 
 #scoutpop .spbar { height: 5px; background: color-mix(in srgb, var(--text-tertiary) 25%, transparent); }
 #scoutpop .spbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #005a82, var(--accent)); transition: width .4s; }
 #scoutpop #scmsg { font-size: 12px; line-height: 1.45; }
+#scoutpop .scmode { display: flex; gap: 4px; }
+#scoutpop .scmode button { flex: 1; padding: 6px 0; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-secondary); border-radius: 6px; cursor: pointer; font: inherit; font-size: 12.5px; }
+#scoutpop .scmode button.on { background: var(--surface-3); color: var(--text-primary); border-color: var(--accent); }
+#scoutpop textarea { width: 100%; height: 70px; resize: vertical; font: inherit; font-size: 12px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; box-sizing: border-box; }
+#scoutpop .rslist { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+#scoutpop .rsrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; font-size: 12.5px; cursor: pointer; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+#scoutpop .rsrow:hover { background: var(--surface-2); }
+#scoutpop .rsrow.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+#scoutpop .rsrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scoutpop .rsrow .pill.sec { background: none; border: 1px solid var(--surface-3); color: var(--text-tertiary); }
+#scoutpop .rsrow .pill.main { color: var(--text-primary); }
+#scoutpop .rssum { font-size: 12px; line-height: 1.5; }
 
 /* runes */
 .runegrid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, .9fr); gap: 24px; }
@@ -1262,7 +1274,7 @@ function applyRoles(p, ov) {
 const scoutTeams = () => {
   if (ST_CACHE && ST_CACHE.src === SCOUT && ST_CACHE.ov === ROLE_OV && ST_CACHE.rc === ROLEC) return ST_CACHE.t;
   const t = {};
-  for (const [name, tm] of Object.entries(SCOUT?.teams || {})) t[name] = { ...tm, players: (tm.players || []).map(p => applyRoles(p, ROLE_OV[name]?.[p.riotId])) };
+  for (const [name, tm] of Object.entries(SCOUT?.teams || {})) t[name] = { ...tm, players: (tm.players || []).map(p => applyRoles(p, ROLE_OV[name]?.[p.riotId] || p.lanes)) };
   ST_CACHE = { src: SCOUT, ov: ROLE_OV, rc: ROLEC, t };
   return t;
 };
@@ -1273,8 +1285,8 @@ function renderRolePop() {
   const players = (raw.players || []).slice().sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
   pop.innerHTML = `<div class="rphead"><b>${esc(team)} · player lanes</b><button class="x" data-rpclose title="Close">×</button></div>
     <div class="note">Select every lane each player plays (more than one is fine). Suggestions then only count their solo-queue games in those lanes, so a support who plays mid in solo queue won't make mid champions look like their pool.</div>
-    ${players.map(p => { const ov = ROLE_OV[team]?.[p.riotId], cur = ov || [p.role];
-      return `<div class="rprow"><div class="rpname"><b>${esc(String(p.riotId || "").split("#")[0])}</b><small>${ov ? "set by you" : `auto: ${esc(ROLE_NAME[p.role] || p.role || "?")} (most played in solo queue)`}</small></div>
+    ${players.map(p => { const ov = ROLE_OV[team]?.[p.riotId], cur = ov || p.lanes || [p.role];
+      return `<div class="rprow"><div class="rpname"><b>${esc(String(p.riotId || "").split("#")[0])}</b><small>${ov ? "set by you" : p.lanes ? `from roster sheet${p.accounts ? ` · ${p.accounts.length} accounts` : ""}` : `auto: ${esc(ROLE_NAME[p.role] || p.role || "?")} (most played in solo queue)`}</small></div>
         <div class="rpbtns">${ROLES.map(r => `<button data-rprole="${r}" data-rpp="${esc(p.riotId)}" class="${cur.includes(r) ? "on" : ""}" title="${ROLE_NAME[r]}">${roleGlyph(r)}<span>${r === "BOT" ? "ADC" : ROLE_NAME[r]}</span></button>`).join("")}</div></div>`; }).join("")}
     <div class="rpfoot"><button class="btn" data-rpreset ${Object.keys(ROLE_OV[team] || {}).length ? "" : "disabled"}>Use auto lanes</button></div>`;
 }
@@ -1822,7 +1834,14 @@ function toggleScoutPop() {
   if (!el) {
     el = document.createElement("div"); el.id = "scoutpop"; el.className = "card";
     el.innerHTML = `<div class="sph"><b>Scout a team from op.gg</b><button class="x" data-scclose title="Close">×</button></div>
+      <div class="scmode"><button data-scmode="link">op.gg link</button><button data-scmode="roster">Roster sheet (paste from Excel)</button></div>
       <input id="sclink" placeholder="Paste an op.gg multi-search link">
+      <div id="scroster" hidden>
+        <textarea id="rsin" placeholder="Copy the rows in Excel or Google Sheets (include the header row: Main Account, Multi, Top, Jungle, Mid, ADC, Support) and paste here"></textarea>
+        <div class="sprow" style="margin-top:6px"><input id="rsq" placeholder="Search players"><button class="btn" id="rsclear" title="Forget the pasted sheet">Clear sheet</button></div>
+        <div class="rslist" id="rslist" style="margin-top:6px"></div>
+        <div class="rssum faint" id="rssum" style="margin-top:6px"></div>
+      </div>
       <div class="sprow"><input id="scteam" placeholder="Team name (e.g. AAK)">
         <select id="sccount"><option value="30">Last 30 games each</option><option value="100">Last 100 games each</option><option value="season">Whole season (since ${fmtDate(seasonStart())})</option></select>
         <button class="btn" id="scgo">Scout</button></div>
@@ -1831,16 +1850,84 @@ function toggleScoutPop() {
     el.querySelector("[data-scclose]").onclick = () => { el.hidden = true; };
     $("scgo").onclick = startScout;
     $("sclink").onkeydown = e => { if (e.key === "Enter") startScout(); };
+    el.querySelectorAll("[data-scmode]").forEach(b => b.onclick = () => setScMode(b.dataset.scmode));
+    $("rsin").oninput = () => { const r = parseRoster($("rsin").value); if (r.length) { RS.rows = r; RS.sel.clear(); saveRoster(); $("rsin").value = ""; } renderRoster(); };
+    $("rsq").oninput = renderRoster;
+    $("rsclear").onclick = () => { RS.rows = []; RS.sel.clear(); saveRoster(); renderRoster(); };
+    $("rslist").onclick = e => { const r = e.target.closest("[data-rs]"); if (!r) return; const k = r.dataset.rs;
+      if (RS.sel.has(k)) RS.sel.delete(k); else if (RS.sel.size < 10) RS.sel.add(k); renderRoster(); };
+    setScMode(RS.rows.length ? "roster" : "link");
   }
   const b = $("scoutbtn").getBoundingClientRect();
   el.style.top = `${b.bottom + 8}px`; el.style.left = `${Math.max(12, Math.min(b.left, innerWidth - 560))}px`;
-  el.hidden = false; $("sclink").focus();
+  el.hidden = false; (RS.mode === "roster" ? $("rsq") : $("sclink")).focus();
   pollScout();
 }
+// ---- roster sheet: rows copied from Excel / Google Sheets (tab-separated), kept in this browser only ----
+const RS = { rows: (() => { try { return JSON.parse(localStorage.getItem("draftprio.roster") || "[]"); } catch (e) { return []; } })(), sel: new Set(), mode: "link" };
+const saveRoster = () => { try { localStorage.setItem("draftprio.roster", JSON.stringify(RS.rows)); } catch (e) { } };
+const RS_LANES = [["TOP", /^top/i], ["JNG", /^(jungle|jg|jng)/i], ["MID", /^mid/i], ["BOT", /^(adc|bot|bottom|marksman)/i], ["SUP", /^(support|supp?)\b/i]];
+function parseRoster(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return [];
+  const cells = l => (l.includes("\t") ? l.split("\t") : l.split(/ {2,}/)).map(c => c.trim());
+  const rows = lines.map(cells);
+  const hi = rows.findIndex(r => r.some(c => /main account|riot id|summoner/i.test(c)) || (r.some(c => /^multi|op\.?gg/i.test(c)) && r.some(c => /^top$/i.test(c))));
+  const H = hi >= 0 ? rows[hi] : [];
+  const col = re => H.findIndex(c => re.test(c));
+  const ci = { name: col(/main account|riot id|summoner|^name$|^player$/i), multi: col(/^multi|op\.?gg/i), peak: col(/^peak|rank/i), cost: col(/^cost|price|tier/i) };
+  const lc = RS_LANES.map(([r, re]) => [r, H.findIndex(c => re.test(c))]);
+  const out = [];
+  for (const r of rows.slice(hi + 1)) {
+    const links = r.filter(c => /op\.gg\//i.test(c));
+    let name = ci.name >= 0 ? r[ci.name] : r.find(c => /#/.test(c) && !/op\.gg/i.test(c));
+    name = (name || "").replace(/\s*#\s*/, "#").trim();
+    if (!name && !links.length) continue;
+    const main = [], sec = [];
+    for (const [lane, i] of lc) { const v = i >= 0 ? r[i] || "" : ""; if (/^main/i.test(v)) main.push(lane); else if (/^sec/i.test(v)) sec.push(lane); }
+    out.push({ name: name || links[0], links, main, sec, peak: ci.peak >= 0 ? r[ci.peak] || "" : "", cost: ci.cost >= 0 ? r[ci.cost] || "" : "" });
+  }
+  return out;
+}
+// Lanes for the picked players: everyone's Main Role lanes; a lane nobody mains goes to whoever lists it as Secondary.
+function rosterLanes(players) {
+  const mained = new Set(players.flatMap(p => p.main));
+  return players.map(p => { const l = new Set(p.main.length ? p.main : p.sec); for (const r of p.sec) if (!mained.has(r)) l.add(r); return ROLES.filter(r => l.has(r)); });
+}
+function setScMode(m) {
+  RS.mode = m;
+  document.querySelectorAll("#scoutpop [data-scmode]").forEach(b => b.classList.toggle("on", b.dataset.scmode === m));
+  $("sclink").hidden = m !== "link"; $("scroster").hidden = m !== "roster";
+  if (m === "roster") renderRoster();
+}
+function renderRoster() {
+  const list = $("rslist"), sum = $("rssum"); if (!list) return;
+  $("rsin").style.height = RS.rows.length ? "34px" : "70px";
+  $("rsin").placeholder = RS.rows.length ? `${RS.rows.length} players loaded. Paste again to replace the sheet.` : "Copy the rows in Excel or Google Sheets (include the header row: Main Account, Multi, Top, Jungle, Mid, ADC, Support) and paste here";
+  const q = ($("rsq").value || "").toLowerCase().replace(/\s/g, "");
+  const shown = RS.rows.map((p, i) => [p, String(i)]).filter(([p, k]) => RS.sel.has(k) || !q || p.name.toLowerCase().replace(/\s/g, "").includes(q));
+  const lanePill = (r, cls) => `<span class="pill ${cls}">${r === "BOT" ? "ADC" : r}</span>`;
+  list.innerHTML = RS.rows.length ? shown.map(([p, k]) => `<div class="rsrow ${RS.sel.has(k) ? "on" : ""}" data-rs="${k}"><input type="checkbox" ${RS.sel.has(k) ? "checked" : ""} tabindex="-1">
+      <span class="nm"><b style="font-weight:600">${esc(p.name.split("#")[0])}</b><span class="faint">#${esc(p.name.split("#")[1] || "")}</span></span>
+      ${p.main.map(r => lanePill(r, "main")).join("")}${p.sec.map(r => lanePill(r, "sec")).join("")}
+      <span class="faint" style="width:92px;text-align:right">${esc(p.peak)}</span></div>`).join("") || `<div class="faint" style="padding:8px">No players match</div>`
+    : `<div class="faint" style="padding:8px">No sheet pasted yet.</div>`;
+  const picked = [...RS.sel].map(k => RS.rows[+k]).filter(Boolean), lanes = rosterLanes(picked);
+  sum.innerHTML = picked.length ? `<b>${picked.length} picked</b> (up to 10) · lanes the drafter will use: ${picked.map((p, i) => `${esc(p.name.split("#")[0])} <span class="pill">${lanes[i].map(r => r === "BOT" ? "ADC" : r).join("/") || "auto"}</span>`).join(" ")}<br>Filled pills are Main Role, outlined are Secondary. A lane no picked player mains goes to whoever lists it as Secondary. Change lanes later under Roles.`
+    : RS.rows.length ? "Tick the players on the team you want to scout." : "";
+}
 async function startScout() {
-  const link = $("sclink").value.trim(), c = $("sccount").value;
-  if (!link) { $("scmsg").textContent = "Paste an op.gg multi-search link first."; return; }
-  const body = { link, team: $("scteam").value.trim(), count: c === "season" ? 3000 : +c, since: c === "season" ? seasonStart() : null };
+  const c = $("sccount").value;
+  const body = { team: $("scteam").value.trim(), count: c === "season" ? 3000 : +c, since: c === "season" ? seasonStart() : null };
+  if (RS.mode === "roster") {
+    const picked = [...RS.sel].map(k => RS.rows[+k]).filter(Boolean);
+    if (!picked.length) { $("scmsg").textContent = "Tick the team's players in the list first."; return; }
+    const lanes = rosterLanes(picked);
+    body.roster = picked.map((p, i) => ({ name: p.name, links: p.links, lanes: lanes[i] }));
+  } else {
+    body.link = $("sclink").value.trim();
+    if (!body.link) { $("scmsg").textContent = "Paste an op.gg multi-search link first."; return; }
+  }
   try {
     const r = await fetch("/api/scout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json();
