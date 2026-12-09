@@ -192,6 +192,17 @@ html { scrollbar-color: #353b48 #0d0f13; }
 .dteam.red .pk.filled::after { background: linear-gradient(270deg, rgba(0,0,0,.8) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,0) 100%); }
 .pk .pkno { position: absolute; top: 8px; z-index: 2; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.75); }
 .dteam.blue .pk .pkno { left: 16px; } .dteam.red .pk .pkno { right: 16px; }
+.pk .pklane { position: absolute; top: 6px; z-index: 3; width: 26px; height: 26px; padding: 3px; border-radius: 6px; border: 1px dashed rgba(255,255,255,.45); background: rgba(0,0,0,.45); color: #fff; cursor: pointer; opacity: .7; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.pk .pklane.set { border: 1px solid var(--sc, #fff); opacity: 1; background: rgba(0,0,0,.65); }
+.pk .pklane:hover { opacity: 1; }
+.pk .pklane img, .pk .pklanes img { width: 100%; height: 100%; }
+.dteam.blue .pk .pklane { right: 8px; } .dteam.red .pk .pklane { left: 8px; }
+.pk .pklanes { position: absolute; top: 2px; z-index: 4; display: flex; gap: 3px; padding: 4px; border-radius: 8px; background: rgba(10,12,18,.92); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.dteam.blue .pk .pklanes { right: 38px; } .dteam.red .pk .pklanes { left: 38px; }
+.pk .pklanes button { width: 28px; height: 28px; padding: 4px; border: 1px solid transparent; border-radius: 6px; background: none; color: #fff; cursor: pointer; font-size: 11px; }
+.pk .pklanes button:last-child { width: auto; padding: 0 6px; }
+.pk .pklanes button:hover { background: rgba(255,255,255,.12); }
+.pk .pklanes button.on { border-color: var(--accent); background: rgba(255,255,255,.08); }
 .pk .pkname { position: relative; z-index: 2; font: 800 19px/1 var(--serif, "Segoe UI Variable Display", system-ui, sans-serif); text-transform: uppercase; letter-spacing: .06em; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk .pkname.pkwait { font-size: 14px; color: var(--text-secondary); text-shadow: none; }
 .viz-root .dboard .dteam .dslot.pk.filled:hover { filter: brightness(1.15); border-color: var(--sc); }
@@ -1097,22 +1108,28 @@ function draftIndex() {
 // Lanes a team has definitely filled: try every way its picks could split across distinct lanes (each champion
 // only in lanes it's really played in) and keep the lanes filled in all of them. Single-lane picks therefore claim
 // their lane first: Jhin + Taliyah (jungle/mid/bot) fills bot for sure, while jungle and mid both stay possible.
-function takenRoles(pos) {
-  const picks = DR.list.filter((ch, i) => ch && DORDER[i][0] === "p" && DORDER[i][1] === pos);
-  // Lanes per pick: its pro lanes, plus any lane where this team's scouted player for that lane plays it (2+ games).
-  const team = scoutTeams()[DR.pool[sideOfPos(pos)]];
+// A lane set by hand on a pick (the lane badge on its slot) is fixed; other picks can go in any lane they're played in.
+// Returns { sure: lanes filled in every valid split, lane: {pick index: most likely lane} }.
+function laneSolve(list, lanes, pos, teamName) {
+  const idx = list.map((ch, i) => i).filter(i => list[i] && DORDER[i][0] === "p" && DORDER[i][1] === pos);
+  const team = scoutTeams()[teamName];
   const soloLane = (c, r) => (team?.players || []).some(p => (p.roles || [p.role]).includes(r) && +(p.champs?.[c]?.roles?.[r] || 0) >= 2);
-  const opts = picks.map(c => { const l = ROLES.filter(r => (ROLEC?.[c] || []).includes(r) || (FLEX?.[c] || []).includes(r) || soloLane(c, r)); return l.length ? l : ROLES; });
-  const sure = new Set(ROLES), used = new Set(); let any = false;
-  (function rec(i) {
-    if (i === opts.length) { any = true; for (const r of ROLES) if (!used.has(r)) sure.delete(r); return; }
-    for (const r of opts[i]) if (!used.has(r)) { used.add(r); rec(i + 1); used.delete(r); }
-  })(0);
-  if (any) return sure;
+  // Lanes per pick, most played first: its pro lanes, then lanes this team's scouted player for that lane plays it in (2+ games).
+  const opts = idx.map(i => { const c = list[i]; if (lanes?.[i]) return [lanes[i]];
+    const pro = [...new Set([...(ROLEC?.[c] || []), ...(FLEX?.[c] || [])])];
+    const l = [...pro, ...ROLES.filter(r => !pro.includes(r) && soloLane(c, r))]; return l.length ? l : ROLES; });
+  const sure = new Set(ROLES), used = [], seen = new Set(); let any = false, best = null, bestS = Infinity;
+  (function rec(k, cost) {
+    if (k === opts.length) { any = true; for (const r of ROLES) if (!seen.has(r)) sure.delete(r); if (cost < bestS) { bestS = cost; best = used.slice(); } return; }
+    opts[k].forEach((r, j) => { if (!seen.has(r)) { seen.add(r); used.push(r); rec(k + 1, cost + j); used.pop(); seen.delete(r); } });
+  })(0, 0);
+  const lane = {};
+  if (any) { idx.forEach((i, k) => lane[i] = best[k]); return { sure, lane }; }
   const taken = new Set();   // no valid split (e.g. two single-lane champions in one lane): first free lane each
-  picks.forEach(ch => { const r = (ROLEC[ch] || []).find(x => !taken.has(x)); if (r) taken.add(r); });
-  return taken;
+  idx.forEach((i, k) => { const r = opts[k].find(x => !taken.has(x)) || opts[k][0]; if (r) { taken.add(r); lane[i] = r; } });
+  return { sure: taken, lane };
 }
+const takenRoles = pos => laneSolve(DR.list, DR.lanes, pos, DR.pool[sideOfPos(pos)]).sure;
 function draftWeights(games, actor) {
   // Similarity of each past game to the current draft, seen from the acting team's position.
   const cur = DR.list.map((ch, i) => ch && [ch, DORDER[i][0] + (DORDER[i][1] === actor ? "A" : "E")]).filter(Boolean);
@@ -1206,7 +1223,7 @@ function countersInto(T) {
   const taken = takenRoles(cPos);
   // Only the lanes T is really played in (several if it flexes), and only counters that are
   // themselves real picks in that lane and whose lane the answering team hasn't filled yet.
-  const lanes = (FLEX[T] || []).length ? FLEX[T] : ROLEC[T] || [];
+  const lanes = ti >= 0 && DR.lanes?.[ti] ? [DR.lanes[ti]] : (FLEX[T] || []).length ? FLEX[T] : ROLEC[T] || [];
   const best = {};
   for (const r of lanes) {
     if (taken.has(r)) continue;
@@ -1385,9 +1402,9 @@ function seriesLocked() {
 function seriesBanHtml() {
   const sr = DR.series, lk = seriesLocked(); if (!sr || !lk.size) return "";
   const lane = new Map();
-  sr.games.forEach(g => ["F", "S"].forEach(pos => { const taken = new Set();
-    g.list.forEach((c, i) => { const [t, p] = DORDER[i]; if (!c || t !== "p" || p !== pos) return;
-      const rs = ROLEC[c] || [], r = rs.find(x => !taken.has(x)) || rs[0]; if (r) { taken.add(r); if (!lane.has(c)) lane.set(c, r); } }); }));
+  sr.games.forEach(g => ["F", "S"].forEach(pos => {
+    const sol = laneSolve(g.list, g.lanes, pos, DR.pool[(pos === "F" ? g.first : 1 - g.first) ^ g.swap ^ DR.swap]);
+    for (const [i, r] of Object.entries(sol.lane)) if (!lane.has(g.list[i])) lane.set(g.list[i], r); }));
   const by = {}; for (const c of lk.keys()) (by[lane.get(c) || (ROLEC[c] || [])[0] || "?"] ||= []).push(c);
   return `<div class="sban"><span class="flabel">Series ban</span>${[...ROLES, "?"].filter(r => by[r]).map(r => `<div class="sbg" data-tip="${esc(ROLE_NAME[r] || "Other")}">${r === "?" ? "" : roleGlyph(r)}<div class="sbi">${by[r].map(c => `<span data-tip="${esc(`${c}: ${lk.get(c)}`)}">${icon(c, "sm")}</span>`).join("")}</div></div>`).join("")}</div>`;
 }
@@ -1419,7 +1436,7 @@ function renderDisGrid() {
 function createSeries() {
   const f = DR.form;
   DR.series = { mode: f.mode, n: f.n, pick: f.pick, names: [f.n1.trim(), f.n2.trim()], disabled: new Set(f.disabled), games: [] };
-  Object.assign(DR, { setup: false, list: [], sel: "", q: "", hov: "", swap: 0, viewG: null });
+  Object.assign(DR, { setup: false, list: [], lanes: {}, laneEdit: null, sel: "", q: "", hov: "", swap: 0, viewG: null });
   if (f.pick === "default") DR.first = 0;
   renderDrafter();
 }
@@ -1451,10 +1468,10 @@ function renderDrafter() {
   draftIndex();
   if (DR.setup || !DR.series) { renderSetup(); return; }
   if (!dRO()) { DR.viewG = null; DR.ro = ""; renderDrafterBody(); return; }
-  const sr = DR.series, past = sr.games[DR.viewG], live = { list: DR.list, first: DR.first, swap: DR.swap, sel: DR.sel, hov: DR.hov };
+  const sr = DR.series, past = sr.games[DR.viewG], live = { list: DR.list, lanes: DR.lanes, first: DR.first, swap: DR.swap, sel: DR.sel, hov: DR.hov };
   const flip = past && past.swap !== DR.swap;
   if (flip) DR.pool.reverse();
-  Object.assign(DR, past ? { list: past.list, first: past.first, swap: past.swap } : { list: [] }, { sel: "", hov: "", ro: past ? "past" : "future" });
+  Object.assign(DR, past ? { list: past.list, lanes: (past.lanes ||= {}), first: past.first, swap: past.swap } : { list: [], lanes: {} }, { sel: "", hov: "", ro: past ? "past" : "future" });
   try { renderDrafterBody(); } finally { Object.assign(DR, live, { ro: "" }); if (flip) DR.pool.reverse(); }
 }
 function renderDrafterBody() {
@@ -1467,12 +1484,17 @@ function renderDrafterBody() {
   const nextPickI = DORDER.findIndex((d, i) => i >= nextI && d[0] === "p");
   const pickOpts = nextPickI >= 0 ? slotSuggest(nextPickI, Wof(DORDER[nextPickI][1]), used) : [];
   const sidePicks = side => DR.list.filter((c, i) => c && DORDER[i][0] === "p" && sideOfPos(DORDER[i][1]) === side);
+  const solved = { F: laneSolve(DR.list, DR.lanes, "F", DR.pool[sideOfPos("F")]).lane, S: laneSolve(DR.list, DR.lanes, "S", DR.pool[sideOfPos("S")]).lane };
+  const laneUi = (i, pos) => { const set = DR.lanes?.[i], r = set || solved[pos][i];
+    const badge = `<button class="pklane ${set ? "set" : ""}" data-dlane="${i}" data-tip="${esc(set ? `${ROLE_NAME[set]} (set by you) · click to change` : `${r ? `${ROLE_NAME[r]} (guessed)` : "Lane not set"} · click to set this pick's lane`)}">${r ? roleGlyph(r) : "?"}</button>`;
+    if (DR.laneEdit !== i) return badge;
+    return badge + `<div class="pklanes">${ROLES.map(x => `<button data-dlanev="${x}" data-dlanei="${i}" class="${set === x ? "on" : ""}" title="${ROLE_NAME[x]}">${roleGlyph(x)}</button>`).join("")}<button data-dlanev="" data-dlanei="${i}" class="${set ? "" : "on"}" title="Guess the lane">Auto</button></div>`; };
   const slotHtml = (i, ban) => {
     const ch = DR.list[i], [t, pos, no] = DORDER[i];
     if (!ban) {   // broadcast-style pick strip with splash art
       const sc = sideOfPos(pos) ? "red" : "blue";
       if (i < DR.list.length) { const src = ch ? splash(ch) : "";
-        return `<div class="dslot pk filled ${sc}" data-dslot="${i}" ${ch ? `data-ctr="${esc(ch)}"` : ""} data-tip="${esc(`${dLabel(DORDER[i])}: ${ch} · click to undo from here`)}">${src ? `<img class="spl" alt="" decoding="async" src="${esc(src)}" onerror="this.remove()">` : ""}<span class="pkno">P${no}</span><b class="pkname">${esc(ch || "")}</b></div>`; }
+        return `<div class="dslot pk filled ${sc}" data-dslot="${i}" ${ch ? `data-ctr="${esc(ch)}"` : ""} data-tip="${esc(`${dLabel(DORDER[i])}: ${ch} · click to undo from here`)}">${src ? `<img class="spl" alt="" decoding="async" src="${esc(src)}" onerror="this.remove()">` : ""}<span class="pkno">P${no}</span>${ch ? laneUi(i, pos) : ""}<b class="pkname">${esc(ch || "")}</b></div>`; }
       if (i === nextI) return `<div class="dslot pk ${sc} next ${DR.sel ? "has" : ""}" id="dnext">${nextInner(i)}</div>`;
       return `<div class="dslot pk ${sc}"><span class="pkno">P${no}</span></div>`;
     }
@@ -1767,11 +1789,18 @@ document.addEventListener("click", e => {
     document.querySelector("[data-dsclear]").disabled = !set.size; return; }
   const dtb = e.target.closest("[data-dtab]");
   if (dtb) { const i = +dtb.dataset.dtab; DR.viewG = i === DR.series.games.length ? null : i; renderDrafter(); return; }
+  const lb = e.target.closest("[data-dlane]");
+  if (lb) { e.stopPropagation(); const i = +lb.dataset.dlane; DR.laneEdit = DR.laneEdit === i ? null : i; renderDrafter(); return; }
+  const lv = e.target.closest("[data-dlanev]");
+  if (lv) { const i = +lv.dataset.dlanei, tgt = dRO() ? (DR.series.games[DR.viewG].lanes ||= {}) : (DR.lanes ||= {});
+    if (lv.dataset.dlanev) tgt[i] = lv.dataset.dlanev; else delete tgt[i];
+    DR.laneEdit = null; if (DCTX) DCTX.cache = {}; renderDrafter(); return; }
+  if (DR.laneEdit != null && e.target.closest("#v-drafter") && !e.target.closest(".pklanes")) { DR.laneEdit = null; renderDrafter(); return; }
   if (dRO() && e.target.closest("[data-dslot],[data-dundo],[data-dreset],[data-dswap],[data-dfirst],[data-dpick],[data-dlock]")) return;
   if (e.target.closest("[data-dsclear]")) { DR.form.disabled.clear(); renderSetup(); return; }
   if (e.target.closest("[data-dcreate]")) { createSeries(); return; }
   if (e.target.closest("[data-dnewseries]")) { DR.setup = true; DR.viewG = null; renderDrafter(); return; }
-  if (e.target.closest("[data-dnextgame]")) { DR.series.games.push({ list: DR.list, first: DR.first, swap: DR.swap }); Object.assign(DR, { list: [], sel: "", q: "", hov: "", viewG: null }); renderDrafter(); return; }
+  if (e.target.closest("[data-dnextgame]")) { DR.series.games.push({ list: DR.list, lanes: DR.lanes || {}, first: DR.first, swap: DR.swap }); Object.assign(DR, { list: [], lanes: {}, laneEdit: null, sel: "", q: "", hov: "", viewG: null }); renderDrafter(); return; }
   if (e.target.closest("[data-dswap]")) { DR.swap ^= 1; DR.pool.reverse(); renderDrafter(); return; }
   const dp = e.target.closest("[data-dpick]");
   if (dp) { setSel(dp.dataset.dpick); return; }
@@ -1779,12 +1808,12 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-dundo]")) {
     if (!DR.list.length && DR.series?.games.length) {   // back into the previous (finished) game
       const g = DR.series.games.pop(); if (g.swap !== DR.swap) DR.pool.reverse();
-      Object.assign(DR, { list: g.list, first: g.first, swap: g.swap });
-    } else DR.list.pop();
+      Object.assign(DR, { list: g.list, lanes: g.lanes || {}, first: g.first, swap: g.swap });
+    } else { DR.list.pop(); delete DR.lanes?.[DR.list.length]; }
     renderDrafter(); return; }
-  if (e.target.closest("[data-dreset]")) { DR.list = []; renderDrafter(); return; }
+  if (e.target.closest("[data-dreset]")) { DR.list = []; DR.lanes = {}; renderDrafter(); return; }
   const ds = e.target.closest("[data-dslot]");
-  if (ds) { DR.list = DR.list.slice(0, +ds.dataset.dslot); renderDrafter(); return; }
+  if (ds) { const n = +ds.dataset.dslot; DR.list = DR.list.slice(0, n); for (const k in DR.lanes || {}) if (+k >= n) delete DR.lanes[k]; renderDrafter(); return; }
   if (e.target.closest("[data-dclearscout]")) { try { localStorage.removeItem("draftprio.scout"); } catch (err) { } loadScout(); DR.scoutMsg = "Cleared teams imported in this browser"; renderDrafter(); return; }
   const df = e.target.closest("[data-dfirst]");
   if (df) { DR.first = +df.dataset.dfirst; renderDrafter(); return; }
