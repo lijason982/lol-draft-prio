@@ -1123,16 +1123,27 @@ function slotSuggest(i, W, used, limit = 5) {
     const ch = ix.slot[key]; if (!ch || used.has(ch)) continue;
     const e = agg[ch] || (agg[ch] = { w: 0, n: 0, won: 0 }); e.w += w; e.n++; if (ix.won[key] != null) e.won += ix.won[key];
   }
-  // Pocket picks: champions a scouted player plays a lot (≥3 ranked games) but pros haven't taken in
-  // this slot still enter as candidates, at half an average champion's weight before the pool boost.
+  // Pocket picks: champions a scouted player plays a lot (≥3 ranked games in an open lane) enter as candidates
+  // even if pros rarely take them in this slot. Their base weight scales with how much of that player's games the
+  // champion is (a one-trick's main starts near the top pro picks), and the pool boost comes on top of that.
   const team = scoutTeams()[DR.pool[t === "p" ? sideOfPos(pos) : 1 - sideOfPos(pos)]];
   if (team && DR.poolW) {
     const vals = Object.values(agg), avg = vals.length ? vals.reduce((a, e) => a + e.w, 0) / vals.length : 1;
+    const top = vals.length ? Math.max(...vals.map(e => e.w)) : 1;
     const takenNow = takenRoles(t === "p" ? pos : pos === "F" ? "S" : "F");   // bans: the enemy's filled lanes
     for (const p of team.players || []) {
       const free = (p.roles || [p.role]).filter(r => !takenNow.has(r));
       if (!free.length) continue;
-      for (const [ch, e] of Object.entries(p.champs || {})) if (+e.n >= 3 && !used.has(ch) && !agg[ch]) agg[ch] = { w: avg / 2, n: 0, won: 0, prole: Object.keys(e.roles || {}).find(r => free.includes(r)) || free[0] };
+      const inFree = e => Object.keys(e.roles || {}).length ? free.reduce((a, r) => a + (+e.roles[r] || 0), 0) : +e.n;
+      const total = Object.values(p.champs || {}).reduce((a, e) => a + inFree(e), 0) || 1;
+      for (const [ch, e] of Object.entries(p.champs || {})) {
+        const n = inFree(e);
+        if (n < 3 || used.has(ch)) continue;
+        const base = Math.max(avg / 2, top * .35 * Math.min(1, n / total / .3));
+        const prole = Object.keys(e.roles || {}).find(r => free.includes(r) && +e.roles[r]) || free[0];
+        if (!agg[ch]) agg[ch] = { w: base, n: 0, won: 0, prole };
+        else if (agg[ch].w < base) Object.assign(agg[ch], { w: base, prole });
+      }
     }
   }
   const taken = t === "p" ? takenRoles(pos) : null;
